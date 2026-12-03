@@ -161,9 +161,9 @@ const CARDS: CardDef[] = [
   // perpendicular to the water it holds back, not along the valley
   { id: 'zapora', svg: dam, lat: 49.7505, lon: 19.2135, widthKm: 2.2, heading: Math.PI },
   // flags naming the peaks and the lake, with their heights
-  { id: 'flag-szyndzielnia', flag: { name: 'Szyndzielnia', height: '1026 m n.p.m.' }, lat: 49.769, lon: 18.982, widthKm: 2.6 },
-  { id: 'flag-skrzyczne', flag: { name: 'Skrzyczne', height: '1257 m n.p.m.' }, lat: 49.6679, lon: 19.0169, widthKm: 2.6 },
-  { id: 'flag-jezioro', flag: { name: 'Jezioro Żywieckie', height: '337 m n.p.m.' }, lat: 49.706, lon: 19.195, widthKm: 3.0, onWater: true },
+  { id: 'flag-szyndzielnia', flag: { name: 'Szyndzielnia', height: '1026 m' }, lat: 49.769, lon: 18.982, widthKm: 2.6 },
+  { id: 'flag-skrzyczne', flag: { name: 'Skrzyczne', height: '1257 m' }, lat: 49.6679, lon: 19.0169, widthKm: 2.6 },
+  { id: 'flag-jezioro', flag: { name: 'Jezioro Żywieckie', height: '337 m' }, lat: 49.706, lon: 19.195, widthKm: 3.0, onWater: true },
 ];
 
 // face a card along the line between two points, its left end at the second
@@ -191,42 +191,82 @@ async function cardTexture(svg: string): Promise<THREE.CanvasTexture> {
   return texture;
 }
 
-// the cloth of a flag, drawn on its own: a red (the red of the Polish flag,
-// not orange) pennant with a pointed fly and white writing; the pole itself
-// is a real 3D pole in the scene, so there is exactly one of them
-function flagTexture(name: string, height: string): THREE.CanvasTexture {
+// the cloth of a flag, drawn on its own: a red pennant — a straight hoist at
+// the pole, two edges meeting in a point — long and narrow, with one line of
+// writing filling most of it; the pole is a real 3D pole in the scene.
+// flip=true draws the same flag the other way round, for the cloth seen from
+// the far side of the globe, so its hoist stays on the pole and the writing
+// still reads
+function flagTexture(name: string, height: string, flip = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 220;
+  canvas.width = 560;
+  canvas.height = 150;
   const ctx = canvas.getContext('2d');
   if (ctx === null) throw new Error('Could not get a 2d context');
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
+  const HOIST = 8;
+  const TOP = 10;
+  const BOTTOM = 140;
+  const TIP_X = 552;
+  const MID = (TOP + BOTTOM) / 2;
+  // the triangle: straight up the pole, a point at the fly
   ctx.beginPath();
-  ctx.moveTo(10, 12);
-  ctx.lineTo(430, 12);
-  ctx.lineTo(502, 110);
-  ctx.lineTo(430, 208);
-  ctx.lineTo(10, 208);
+  if (flip) {
+    ctx.moveTo(560 - HOIST, TOP);
+    ctx.lineTo(560 - TIP_X, MID);
+    ctx.lineTo(560 - HOIST, BOTTOM);
+  } else {
+    ctx.moveTo(HOIST, TOP);
+    ctx.lineTo(TIP_X, MID);
+    ctx.lineTo(HOIST, BOTTOM);
+  }
   ctx.closePath();
   ctx.fillStyle = '#c1121f';
   ctx.fill();
   ctx.lineWidth = 8;
   ctx.strokeStyle = '#2b2620';
   ctx.stroke();
-  ctx.textAlign = 'center';
+  // name and height on one line, as big as the taper allows: the whole run
+  // of writing has to stay inside the triangle
+  const halfHeightAt = (x: number): number => {
+    const near = flip ? 560 - HOIST - x : x - HOIST;
+    return (BOTTOM - TOP) / 2 - (near * ((BOTTOM - TOP) / 2)) / (TIP_X - HOIST);
+  };
   ctx.textBaseline = 'middle';
-  let fs = 44;
-  ctx.font = `700 ${fs}px system-ui, sans-serif`;
-  while (ctx.measureText(name).width > 360 && fs > 22) {
-    fs -= 2;
+  const gap = 18;
+  const MARGIN = 34;
+  let fs = 58;
+  const fits = (): boolean => {
     ctx.font = `700 ${fs}px system-ui, sans-serif`;
+    const wName = ctx.measureText(name).width;
+    ctx.font = `600 ${Math.round(fs * 0.72)}px system-ui, sans-serif`;
+    const wHeight = ctx.measureText(height).width;
+    const total = wName + gap + wHeight;
+    // the tightest point is where the writing comes closest to the tip
+    const tightEnd = flip ? 560 - MARGIN - total : MARGIN + total;
+    return total < 560 - 2 * MARGIN && halfHeightAt(tightEnd) >= fs * 0.4;
+  };
+  while (fs > 18 && !fits()) fs -= 2;
+  const small = Math.round(fs * 0.72);
+  ctx.font = `700 ${fs}px system-ui, sans-serif`;
+  const wName = ctx.measureText(name).width;
+  if (flip) {
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(name, 560 - MARGIN - 0, MID);
+    // the height sits to the left of the name, closer to the point
+    ctx.font = `600 ${small}px system-ui, sans-serif`;
+    ctx.fillStyle = '#ffd9de';
+    ctx.fillText(height, 560 - MARGIN - wName - gap, MID);
+  } else {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(name, MARGIN, MID);
+    ctx.font = `600 ${small}px system-ui, sans-serif`;
+    ctx.fillStyle = '#ffd9de';
+    ctx.fillText(height, MARGIN + wName + gap, MID);
   }
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText(name, 225, 78);
-  ctx.font = '600 32px system-ui, sans-serif';
-  ctx.fillStyle = '#ffdfe5';
-  ctx.fillText(height, 225, 140);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
@@ -245,11 +285,13 @@ export async function buildCards(heightmap: Heightmap): Promise<CardScene> {
       : await cardTexture(def.svg ?? '');
     const material = new THREE.MeshLambertMaterial({
       map: texture,
-      side: THREE.DoubleSide,
+      // flags use two front-facing cloths back to back; double-sided would
+      // show both at once and the pennants would cross like a bowtie
+      side: def.flag ? THREE.FrontSide : THREE.DoubleSide,
       ...(def.flag ? { transparent: true } : { alphaTest: 0.5 }),
     });
     const w = def.widthKm;
-    const h = w * (def.flag ? 220 / 512 : 200 / 240);
+    const h = w * (def.flag ? 150 / 560 : 200 / 240);
     const x = toSceneX(def.lon);
     const z = toSceneZ(def.lat);
     // sit the board on the lowest ground under its footprint, then sink it a
@@ -269,27 +311,27 @@ export async function buildCards(heightmap: Heightmap): Promise<CardScene> {
 
     const card = new THREE.Group();
     if (def.flag) {
-      // one real pole, tall, with the cloth flying near its top; a second
-      // cloth hangs back to back so the writing reads from both sides
-      const clothH = w * 220 / 512;
+      // one thin pole, no finial, with the pennant flying near its top; a
+      // second cloth hangs back to back so the writing reads from both sides
+      const clothH = w * 150 / 560;
       const poleH = w * 1.5;
       const pole = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.05, 0.09, poleH, 8),
+        new THREE.CylinderGeometry(0.03, 0.05, poleH, 8),
         new THREE.MeshLambertMaterial({ color: 0x6b4a2f }),
       );
       pole.position.set(-w / 2 + 0.1, poleH / 2, 0);
       card.add(pole);
-      const knob = new THREE.Mesh(
-        new THREE.SphereGeometry(0.13, 10, 8),
-        new THREE.MeshLambertMaterial({ color: 0xf5efdd }),
-      );
-      knob.position.set(-w / 2 + 0.1, poleH + 0.06, 0);
-      card.add(knob);
       const clothY = poleH - clothH * 0.45;
       const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, clothH), material);
       plane.position.y = clothY;
       card.add(plane);
-      const back = new THREE.Mesh(new THREE.PlaneGeometry(w, clothH), material);
+      // the back cloth is drawn the other way round, so its hoist edge stays
+      // on the pole and the writing still reads when seen from that side
+      const backMat = material.clone();
+      if (def.flag) {
+        backMat.map = flagTexture(def.flag.name, def.flag.height, true);
+      }
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(w, clothH), backMat);
       back.position.y = clothY;
       back.position.z = -0.03; // off the front cloth, or they z-fight
       back.rotation.y = Math.PI;
