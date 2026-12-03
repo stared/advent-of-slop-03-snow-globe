@@ -6,12 +6,12 @@ import * as THREE from 'three';
 const COUNT = 20000;
 const SPHERE_R = 14.4; // keep flakes inside the glass
 // net weight of a flake in water (gravity minus buoyancy); with the coupling
-// below a free flake sinks at about 1 unit/s — slow, but clearly falling
-const GRAVITY = 4.0;
+// below a free flake sinks at about 1.4 units/s — a clearly visible fall
+const GRAVITY = 5.5;
 const COUPLING = 4.0; // how tightly a flake follows the water around it
 // random walk added to every flake's velocity each frame; real snow in water
 // never traces a clean, followable line
-const JITTER = 6.0;
+const JITTER = 10.0;
 
 function softFlakeTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -61,9 +61,9 @@ export class Snow {
       // each flake drifts through its own eddies over time, and no two
       // flakes weigh or drag the same — that is what keeps the cloud from
       // sorting itself into visible streams
-      this.dphase[i] = (Math.random() - 0.5) * 1.6;
-      this.weight[i] = 0.55 + Math.random() * 1.0;
-      this.cpl[i] = 0.7 + Math.random() * 0.8;
+      this.dphase[i] = (Math.random() - 0.5) * 2.2;
+      this.weight[i] = 0.5 + Math.random() * 1.4;
+      this.cpl[i] = 0.65 + Math.random() * 0.9;
       this.settled[i] = 1;
     }
     const geo = new THREE.BufferGeometry();
@@ -99,21 +99,21 @@ export class Snow {
     // slowly changing horizontal axes, carrying flakes in loops that fill
     // the whole globe — up on one side, over the top, down the other.
     // Two rolls on different axes overlap so paths cross everywhere
-    const wx = e * (0.35 * Math.sin(t * 0.6 + 1.3) + 0.28 * Math.cos(t * 0.83));
-    const wz = e * (0.32 * Math.cos(t * 0.47) + 0.32 * Math.sin(t * 0.71 + 2));
+    const wx = e * (0.22 * Math.sin(t * 0.6 + 1.3) + 0.17 * Math.cos(t * 0.83));
+    const wz = e * (0.2 * Math.cos(t * 0.47) + 0.2 * Math.sin(t * 0.71 + 2));
     let ux = -wz * y;
     let uy = wz * x - wx * z;
     let uz = wx * y;
     // a vortex around the vertical axis, stronger near the glass
-    const swirl = 1.0 * (r / 14) * e;
+    const swirl = 0.9 * (r / 14) * e;
     ux += swirl * (-z / r);
     uz += swirl * (x / r);
-    // sloshing and finer eddies breaking the rolls up into a diffuse cloud;
-    // the eddies are small and the per-flake phase keeps drifting, so
-    // neighbouring flakes part ways within a second of being picked up
-    ux += e * (1.0 * Math.sin(t * 2.9 + y * 0.3) + 1.6 * Math.sin(t * 7.1 + p * 7 + y * 1.9));
-    uz += e * (0.9 * Math.cos(t * 2.5 + y * 0.35) + 1.6 * Math.cos(t * 6.3 + p * 5 + x * 1.9));
-    uy += e * (0.7 * Math.sin(t * 3.3 + x * 0.3) + 1.4 * Math.sin(t * 8.2 + p * 3 + z * 1.9));
+    // sloshing and eddies at several scales — these do most of the lifting
+    // and mixing, and because they are small and per-flake, the cloud stays
+    // a diffuse blizzard instead of one followable ribbon
+    ux += e * (1.0 * Math.sin(t * 2.9 + y * 0.3) + 2.2 * Math.sin(t * 7.1 + p * 7 + y * 2.6));
+    uz += e * (0.9 * Math.cos(t * 2.5 + y * 0.35) + 2.2 * Math.cos(t * 6.3 + p * 5 + x * 2.6));
+    uy += e * (1.1 * Math.sin(t * 3.3 + x * 0.3 + z * 0.3) + 1.9 * Math.sin(t * 8.2 + p * 3 + z * 2.6));
     return [ux, uy, uz];
   }
 
@@ -139,9 +139,9 @@ export class Snow {
             const [ux, uy, uz] = this.flow(x0, y0, z0, t, e, p);
             // join the current with a little scatter, so picked-up flakes
             // do not all enter the flow on the exact same path
-            this.vel[ix] = ux + (Math.random() - 0.5) * 1.6;
-            this.vel[ix + 1] = uy + (Math.random() - 0.5) * 1.6;
-            this.vel[ix + 2] = uz + (Math.random() - 0.5) * 1.6;
+            this.vel[ix] = ux + (Math.random() - 0.5) * 2.2;
+            this.vel[ix + 1] = uy + (Math.random() - 0.5) * 2.2;
+            this.vel[ix + 2] = uz + (Math.random() - 0.5) * 2.2;
           } else {
             this.pos[ix + 1] = ground + 0.05;
             continue;
