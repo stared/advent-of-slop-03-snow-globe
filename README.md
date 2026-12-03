@@ -1,32 +1,40 @@
-# My Advent of AI Slop entry
+# Day 3 · Snow globe
 
-A template for [Advent of AI Slop](https://advent-of-slop.quesma.com): one small web page a day, 1 to 24 December
-2026, built with any AI tool and published on your own GitHub Pages. One copy of this template per day.
+A cartoon snow globe of the Bielsko-Biała region, for [Advent of AI Slop](https://advent-of-slop.quesma.com).
 
-1. **Use this template** (the green button above) to make your own copy. Owner: you. Visibility: public. Name: the
-   one shown behind the day's door, such as `advent-of-slop-01-living-fishtank`.
-2. Switch on publishing, as below.
-3. Tell your coding agent what you want to build, and give it the instructions shown next to the day's idea.
+**Live: https://p.migdal.pl/advent-of-slop-03-snow-globe/** — drag to rotate, shake to snow.
 
-## Publishing
+A three.js diorama: a map disc carved from real height data with contour lines and hypsometric colours,
+Lake Żywiec, crossed-X paper cutouts of the town hall, Bielsko castle, the Szyndzielnia cable car, a Szczyrk
+chairlift, the Skrzyczne hut and an Omega sailboat, on a wooden lathe-turned base with a brass plate.
 
-Every push to `main` publishes the page at `https://<you>.github.io/<repository>/`. GitHub needs it switched on
-once per repository:
+## Sources
 
-- **Settings > Pages > Source: GitHub Actions**
-- or, with the GitHub CLI: `gh api -X POST "repos/{owner}/{repo}/pages" -f build_type=workflow`
+- **Terrain**: [Mapzen/Nextzen Global Terrain](https://github.com/tilezen/global-terrain-tiles) terrarium-encoded
+  tiles from AWS S3 (`elevation-tiles-prod`, zoom 12), stitched into `public/heightmap.png` by
+  [`scripts/bake.py`](scripts/bake.py). Public domain.
+- **Lake outline**: the `Jezioro Żywieckie` way from [OpenStreetMap](https://www.openstreetmap.org) via the
+  [Overpass API](https://overpass-api.de), baked into `src/data/lake-zywiec.json`. © OpenStreetMap contributors (ODbL).
+- **Landmark coordinates** (town hall, castle, peaks, hut, marina): hand-picked from OpenStreetMap.
+- **Libraries**: [three.js](https://threejs.org), [Vite](https://vite.dev), TypeScript.
 
-If a "Publish" run failed before that, open it in the **Actions** tab and press **Re-run all jobs**.
+## Built with
 
-## More
+Made by a coding agent, not by hand:
 
-Step by step, from no GitHub account at all: [how to start](https://advent-of-slop.quesma.com/start/).
+- **Model**: Qwen3.8-Flash-Next IQ3_S, served through **Strata**.
+- **Harness**: OpenCode — file edits, shell, and headless Chromium (Playwright) screenshots of the running page,
+  which is how the scene was iterated: screenshot, spot the broken normals or washed-out colours, fix, repeat.
+- **Tokens** (this session): ~116k input, ~51k output, ~85k reasoning, plus ~7.5M cache reads, over 144 turns.
 
-It is Vite and TypeScript with pnpm, and a workflow that publishes every push to `main`. What you build is yours
-to choose. Details for you and your agent: [AGENTS.md](AGENTS.md).
+## Development
 
 ```sh
 pnpm install
 pnpm dev      # http://localhost:5173/
-pnpm build
+pnpm build    # typecheck + build to dist/
+uv run --with pillow scripts/bake.py   # re-bake the terrain and lake data
 ```
+
+Every push to `main` publishes via GitHub Actions (Settings > Pages > Source: GitHub Actions).
+Details for agents: [AGENTS.md](AGENTS.md).
