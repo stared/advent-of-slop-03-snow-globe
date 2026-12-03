@@ -62,6 +62,21 @@ const zamek = `
 <path d="M104 182 L104 152 Q120 138 136 152 L136 182" fill="#4a3018" ${S}/>
 `;
 
+// The Szczyrk / Skrzyczne side: open chairlifts, the old-school kind
+const chairlift = `
+<line x1="8" y1="44" x2="232" y2="72" ${P} stroke="#3f3a33"/>
+<path d="M56 52 L56 164 M38 56 L74 58 M44 164 L68 164" ${P} stroke="#55504a"/>
+<line x1="140" y1="60" x2="140" y2="78" ${P} stroke="#3f3a33"/>
+<rect x="122" y="78" width="10" height="30" rx="3" fill="#2f6fb8" ${S}/>
+<rect x="122" y="102" width="38" height="9" rx="3" fill="#2f6fb8" ${S}/>
+<circle cx="150" cy="88" r="9" fill="#f2c79a" ${S}/>
+<path d="M148 97 L146 106" fill="none" stroke="#c2452f" stroke-width="10" stroke-linecap="round"/>
+<path d="M148 100 L160 94" ${P} stroke="#c2452f"/>
+<path d="M150 111 L158 124 M146 111 L150 126" ${P} stroke="#2b2620"/>
+<path d="M140 128 L172 122" fill="none" stroke="#2b2620" stroke-width="5" stroke-linecap="round"/>
+<path d="M8 176 Q70 150 140 166 Q195 178 232 158 L232 192 L8 192 Z" fill="#ffffff" ${N} stroke="#2b2620"/>
+`;
+
 // Szczyrk: a skier on the slope, the town's winter calling card
 const skier = `
 <circle cx="152" cy="86" r="12" fill="#f2c79a" ${S}/>
@@ -72,6 +87,19 @@ const skier = `
 <path d="M144 126 L134 142 M144 126 L156 140" fill="none" stroke="#2f5f8f" stroke-width="8" stroke-linecap="round"/>
 <path d="M110 152 L170 138 M116 160 L178 146" fill="none" stroke="#2b2620" stroke-width="6" stroke-linecap="round"/>
 <path d="M10 178 Q70 164 130 174 Q190 184 230 170 L230 192 L10 192 Z" fill="#ffffff" ${N} stroke="#2b2620"/>
+`;
+
+// PKL Szyndzielnia in Bielsko: the cable car rides in closed cabins
+const gondola = `
+<line x1="8" y1="48" x2="232" y2="76" ${P} stroke="#3f3a33"/>
+<path d="M56 56 L56 164 M38 60 L74 62 M44 164 L68 164" ${P} stroke="#55504a"/>
+<line x1="120" y1="60" x2="120" y2="78" ${P} stroke="#3f3a33"/>
+<rect x="98" y="78" width="46" height="42" rx="8" fill="#2f6fb8" ${S}/>
+<rect x="106" y="86" width="30" height="14" fill="#bfe0f2" ${S}/>
+<line x1="192" y1="70" x2="192" y2="84" ${P} stroke="#3f3a33"/>
+<rect x="176" y="84" width="34" height="30" rx="6" fill="#d93a2b" ${S}/>
+<rect x="182" y="90" width="22" height="10" fill="#bfe0f2" ${S}/>
+<path d="M8 176 Q70 150 140 166 Q195 178 232 158 L232 192 L8 192 Z" fill="#ffffff" ${N} stroke="#2b2620"/>
 `;
 
 // the Tresna dam, where the Soła leaves Jezioro Żywieckie: concrete wall
@@ -116,7 +144,18 @@ const CARDS: CardDef[] = [
   // town hall on the other side — symbolic effect over exact coordinates
   { id: 'ratusz', svg: ratusz, lat: 49.819, lon: 19.066, widthKm: 2.4 },
   { id: 'zamek', svg: zamek, lat: 49.828, lon: 19.024, widthKm: 2.6 },
+  // the lift cards stand along their real line, valley station to summit, so
+  // the painted cable runs up the mountain it actually crosses; the cable is
+  // drawn high at the left edge, so the card's left end points at the summit
+  {
+    id: 'szyndzielnia', svg: gondola, lat: 49.76215, lon: 19.0153, widthKm: 2.6,
+    heading: liftHeading([49.7576, 19.0216], [49.7667, 19.009]),
+  },
   { id: 'szczyrk', svg: skier, lat: 49.702, lon: 19.042, widthKm: 3.2 },
+  {
+    id: 'skrzyczne', svg: chairlift, lat: 49.6937, lon: 19.0364, widthKm: 3.0,
+    heading: liftHeading([49.702, 19.042], [49.6854, 19.0308]),
+  },
   { id: 'omega', svg: omega, lat: 49.7217, lon: 19.2019, widthKm: 2.6, onWater: true },
   // the Soła leaves the lake flowing north, so the wall runs east-west:
   // perpendicular to the water it holds back, not along the valley
@@ -127,20 +166,12 @@ const CARDS: CardDef[] = [
   { id: 'flag-jezioro', flag: { name: 'Jezioro Żywieckie', height: '337 m n.p.m.' }, lat: 49.706, lon: 19.195, widthKm: 3.0, onWater: true },
 ];
 
-// real lift lines, built in 3D along the terrain so the cable actually
-// rides over the mountain instead of being painted on a flat card
-interface LiftDef {
-  from: [number, number]; // valley station: lat, lon
-  to: [number, number]; // summit station
-  enclosed: boolean; // closed gondola cabins vs open chairs
+// face a card along the line between two points, its left end at the second
+function liftHeading(valley: [number, number], summit: [number, number]): number {
+  const dx = toSceneX(valley[1]) - toSceneX(summit[1]);
+  const dz = toSceneZ(valley[0]) - toSceneZ(summit[0]);
+  return Math.atan2(-dz, dx);
 }
-
-const LIFTS: LiftDef[] = [
-  // PKL Szyndzielnia out of Bielsko: cabins you ride inside
-  { from: [49.7576, 19.0216], to: [49.7667, 19.009], enclosed: true },
-  // Szczyrk up to Skrzyczne: the old-school open chairs
-  { from: [49.702, 19.042], to: [49.6854, 19.0308], enclosed: false },
-];
 
 async function cardTexture(svg: string): Promise<THREE.CanvasTexture> {
   const img = new Image();
@@ -160,8 +191,9 @@ async function cardTexture(svg: string): Promise<THREE.CanvasTexture> {
   return texture;
 }
 
-// a small red pennant on a pole: the name of a peak or of the lake, and how
-// high it stands; one colour, pointed fly, same thick outline as the cutouts
+// the cloth of a flag, drawn on its own: a red (the red of the Polish flag,
+// not orange) pennant with a pointed fly and white writing; the pole itself
+// is a real 3D pole in the scene, so there is exactly one of them
 function flagTexture(name: string, height: string): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -170,30 +202,17 @@ function flagTexture(name: string, height: string): THREE.CanvasTexture {
   if (ctx === null) throw new Error('Could not get a 2d context');
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  // the pole
-  ctx.fillStyle = '#6b4a2f';
-  ctx.strokeStyle = '#2b2620';
-  ctx.lineWidth = 6;
   ctx.beginPath();
-  ctx.roundRect(24, 10, 14, 200, 6);
-  ctx.fill();
-  ctx.stroke();
-  // the pennant: all red, coming to a point at the fly
-  ctx.beginPath();
-  ctx.moveTo(38, 26);
-  ctx.lineTo(420, 26);
-  ctx.lineTo(486, 88);
-  ctx.lineTo(420, 150);
-  ctx.lineTo(38, 150);
+  ctx.moveTo(10, 12);
+  ctx.lineTo(430, 12);
+  ctx.lineTo(502, 110);
+  ctx.lineTo(430, 208);
+  ctx.lineTo(10, 208);
   ctx.closePath();
-  ctx.fillStyle = '#c2452f';
+  ctx.fillStyle = '#c1121f';
   ctx.fill();
-  ctx.stroke();
-  // the finial
-  ctx.beginPath();
-  ctx.arc(31, 8, 7, 0, Math.PI * 2);
-  ctx.fillStyle = '#f5efdd';
-  ctx.fill();
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = '#2b2620';
   ctx.stroke();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -204,10 +223,10 @@ function flagTexture(name: string, height: string): THREE.CanvasTexture {
     ctx.font = `700 ${fs}px system-ui, sans-serif`;
   }
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(name, 236, 66);
+  ctx.fillText(name, 225, 78);
   ctx.font = '600 32px system-ui, sans-serif';
-  ctx.fillStyle = '#ffe4dd';
-  ctx.fillText(height, 236, 118);
+  ctx.fillStyle = '#ffdfe5';
+  ctx.fillText(height, 225, 140);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
@@ -237,7 +256,11 @@ export async function buildCards(heightmap: Heightmap): Promise<CardScene> {
     // little so it is planted in the terrain rather than floating above it
     let minElev = Number.POSITIVE_INFINITY;
     if (!def.onWater) {
-      for (const [ox, oz] of [[0, 0], [w / 2, 0], [-w / 2, 0], [0, w / 2], [0, -w / 2]] as [number, number][]) {
+      // sample along the card's own span, so a turned card plants at its low end
+      const th = def.heading ?? Math.atan2(x, z);
+      const ex = Math.cos(th) * w / 2;
+      const ez = -Math.sin(th) * w / 2;
+      for (const [ox, oz] of [[0, 0], [ex, ez], [-ex, -ez]] as [number, number][]) {
         const [lon, lat] = toLonLat(x + ox, z + oz);
         minElev = Math.min(minElev, heightmap.sample(lon, lat));
       }
@@ -245,17 +268,36 @@ export async function buildCards(heightmap: Heightmap): Promise<CardScene> {
     const baseY = def.onWater ? elevToY(LAKE_LEVEL_M) + 0.03 : elevToY(minElev) - 0.12;
 
     const card = new THREE.Group();
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
-    plane.position.y = h / 2;
-    card.add(plane);
     if (def.flag) {
-      // a flag is meant to be read from any side of the globe: a second
-      // cloth hangs back to back, so the writing is never mirror image
-      const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
-      back.position.y = h / 2;
+      // one real pole, tall, with the cloth flying near its top; a second
+      // cloth hangs back to back so the writing reads from both sides
+      const clothH = w * 220 / 512;
+      const poleH = w * 1.5;
+      const pole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.05, 0.09, poleH, 8),
+        new THREE.MeshLambertMaterial({ color: 0x6b4a2f }),
+      );
+      pole.position.set(-w / 2 + 0.1, poleH / 2, 0);
+      card.add(pole);
+      const knob = new THREE.Mesh(
+        new THREE.SphereGeometry(0.13, 10, 8),
+        new THREE.MeshLambertMaterial({ color: 0xf5efdd }),
+      );
+      knob.position.set(-w / 2 + 0.1, poleH + 0.06, 0);
+      card.add(knob);
+      const clothY = poleH - clothH * 0.45;
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, clothH), material);
+      plane.position.y = clothY;
+      card.add(plane);
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(w, clothH), material);
+      back.position.y = clothY;
       back.position.z = -0.03; // off the front cloth, or they z-fight
       back.rotation.y = Math.PI;
       card.add(back);
+    } else {
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
+      plane.position.y = h / 2;
+      card.add(plane);
     }
     card.position.set(x, baseY, z);
     // fixed to the map, like a real diorama cutout: it faces away from the
@@ -263,84 +305,5 @@ export async function buildCards(heightmap: Heightmap): Promise<CardScene> {
     card.rotation.y = def.heading ?? Math.atan2(x, z);
     group.add(card);
   }
-  for (const lift of LIFTS) group.add(buildLift(heightmap, lift));
   return { group };
-}
-
-// a lift that rides the real ground: the cable is sampled along the valley
-// to the summit, kept above the terrain, and held up by pylons with vehicles
-// hanging from it — so it crosses over the mountain rather than sitting on a card
-function buildLift(heightmap: Heightmap, def: LiftDef): THREE.Group {
-  const g = new THREE.Group();
-  const [latA, lonA] = def.from;
-  const [latB, lonB] = def.to;
-  const ax = toSceneX(lonA);
-  const az = toSceneZ(latA);
-  const bx = toSceneX(lonB);
-  const bz = toSceneZ(latB);
-  const yA = elevToY(heightmap.sample(lonA, latA)) + 0.55;
-  const yB = elevToY(heightmap.sample(lonB, latB)) + 0.55;
-
-  const N = 48;
-  const pts: THREE.Vector3[] = [];
-  const ground: number[] = [];
-  for (let i = 0; i <= N; i++) {
-    const t = i / N;
-    const lon = lonA + (lonB - lonA) * t;
-    const lat = latA + (latB - latA) * t;
-    const gy = elevToY(heightmap.sample(lon, lat));
-    ground.push(gy);
-    // a straight rope between the stations, lifted wherever the ridge pokes through
-    const straight = yA + (yB - yA) * t;
-    pts.push(new THREE.Vector3(
-      ax + (bx - ax) * t,
-      Math.max(straight, gy + 0.5),
-      az + (bz - az) * t,
-    ));
-  }
-
-  const dark = new THREE.MeshLambertMaterial({ color: 0x2b2620 });
-  const red = new THREE.MeshLambertMaterial({ color: 0xc2452f });
-  const blue = new THREE.MeshLambertMaterial({ color: 0x2f6fb8 });
-
-  const curve = new THREE.CatmullRomCurve3(pts);
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 72, 0.03, 6, false), dark));
-
-  // pylons along the line, clear of the two stations
-  for (let i = 7; i < N; i += 8) {
-    const p = pts[i]!;
-    const gy = ground[i]!;
-    const h = p.y - gy;
-    if (h < 0.35) continue;
-    const pylon = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, h, 6), dark);
-    pylon.position.set(p.x, gy + h / 2, p.z);
-    g.add(pylon);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 0.05), dark);
-    arm.position.set(p.x, p.y, p.z);
-    arm.rotation.y = Math.atan2(bz - az, bx - ax) + Math.PI / 2;
-    g.add(arm);
-  }
-
-  // vehicles hanging from the cable, small and rounded — at diorama scale a
-  // cabin is a rounded pebble on a wire, not a crate
-  for (const t of [0.18, 0.44, 0.7, 0.92]) {
-    const p = curve.getPoint(t);
-    const hanger = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.26, 5), dark);
-    hanger.position.set(p.x, p.y - 0.13, p.z);
-    g.add(hanger);
-    if (def.enclosed) {
-      const cabin = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.16, 4, 10), blue);
-      cabin.position.set(p.x, p.y - 0.46, p.z);
-      g.add(cabin);
-    } else {
-      // open chair: a seat and a backrest, nothing to shut yourself in
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.24), red);
-      seat.position.set(p.x, p.y - 0.3, p.z);
-      g.add(seat);
-      const back = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.22, 0.05), red);
-      back.position.set(p.x, p.y - 0.18, p.z + 0.1);
-      g.add(back);
-    }
-  }
-  return g;
 }
