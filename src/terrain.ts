@@ -161,13 +161,15 @@ export function buildTerrain(heightmap: Heightmap): THREE.Group {
   return group;
 }
 
-// Cartoon rivers: thick blue ribbons with a dark outline, drawn along the
+// Cartoon rivers: thin blue ribbons with a dark outline, drawn along the
 // real courses of the Biała (through Bielsko-Biała, between the castle and
 // the town hall) and the smaller Potok Straceński joining it from the west.
-const RIVERS: { name: string; radiusKm: number; path: [number, number][] }[] = [
+// They start narrow up in the hills and widen downstream, like real rivers.
+const RIVERS: { name: string; widthKm: [number, number]; seed: number; path: [number, number][] }[] = [
   {
     name: 'biala',
-    radiusKm: 0.3,
+    widthKm: [0.1, 0.26],
+    seed: 1.7,
     path: [
       [49.665, 19.075],
       [49.695, 19.068],
@@ -183,7 +185,8 @@ const RIVERS: { name: string; radiusKm: number; path: [number, number][] }[] = [
   },
   {
     name: 'stracenski',
-    radiusKm: 0.17,
+    widthKm: [0.05, 0.11],
+    seed: 4.3,
     path: [
       [49.795, 19.005],
       [49.812, 19.022],
@@ -196,30 +199,72 @@ const RIVERS: { name: string; radiusKm: number; path: [number, number][] }[] = [
 function buildRivers(heightmap: Heightmap): THREE.Group {
   const group = new THREE.Group();
   for (const river of RIVERS) {
-    // drape the curve on the terrain: build it once, then re-seat every
-    // sampled point on the actual ground so the ribbon hugs the valley
     const coarse = new THREE.CatmullRomCurve3(
       river.path.map(([lat, lon]) => new THREE.Vector3(toSceneX(lon), 0, toSceneZ(lat))),
       false,
       'catmullrom',
       0.5,
     );
-    const seated: THREE.Vector3[] = [];
-    for (const pt of coarse.getPoints(90)) {
-      const [lon, lat] = toLonLat(pt.x, pt.z);
-      seated.push(new THREE.Vector3(pt.x, elevToY(heightmap.sample(lon, lat)) + 0.06, pt.z));
+    const N = 140;
+    const samples = coarse.getPoints(N);
+    // a gentle meander so the course does not look ruler-drawn
+    const course: THREE.Vector3[] = [];
+    for (let i = 0; i < samples.length; i++) {
+      const s = i / (samples.length - 1);
+      const prev = samples[Math.max(0, i - 1)]!;
+      const next = samples[Math.min(samples.length - 1, i + 1)]!;
+      const dx = next.x - prev.x;
+      const dz = next.z - prev.z;
+      const len = Math.hypot(dx, dz) || 1;
+      const amp = 0.14 * Math.sin(s * 13 + river.seed) + 0.07 * Math.sin(s * 29 + river.seed * 2);
+      const x = samples[i]!.x + (-dz / len) * amp;
+      const z = samples[i]!.z + (dx / len) * amp;
+      // never sink below the lake surface where the valley meets it
+      const [lon, lat] = toLonLat(x, z);
+      const e = Math.max(heightmap.sample(lon, lat), LAKE_LEVEL_M);
+      course.push(new THREE.Vector3(x, elevToY(e) + 0.05, z));
     }
-    const curve = new THREE.CatmullRomCurve3(seated, false, 'catmullrom', 0.5);
-    // dark outline tube first, then the water itself: flat colours, no lighting
+    const widths = course.map((_, i) => {
+      const s = i / (course.length - 1);
+      return river.widthKm[0] + (river.widthKm[1] - river.widthKm[0]) * s;
+    });
+    // dark outline ribbon slightly wider and lower, then the water itself
     const outline = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, 96, river.radiusKm + 0.07, 8, false),
-      new THREE.MeshBasicMaterial({ color: 0x274f73 }),
+      ribbonGeometry(course, widths.map((w) => w + 0.06), -0.012),
+      new THREE.MeshBasicMaterial({ color: 0x2b587e, side: THREE.DoubleSide }),
     );
     const water = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, 96, river.radiusKm, 8, false),
-      new THREE.MeshBasicMaterial({ color: 0x5b9fd4 }),
+      ribbonGeometry(course, widths, 0),
+      new THREE.MeshBasicMaterial({ color: 0x6fb0e0, side: THREE.DoubleSide }),
     );
     group.add(outline, water);
   }
   return group;
+}
+
+/** A flat ribbon following a course on the ground, with per-point width. */
+function ribbonGeometry(pts: THREE.Vector3[], widths: number[], yOff: number): THREE.BufferGeometry {
+  const positions: number[] = [];
+  for (let i = 0; i < pts.length; i++) {
+    const w = (widths[i] ?? 0.1) / 2;
+    const prev = pts[Math.max(0, i - 1)]!;
+    const next = pts[Math.min(pts.length - 1, i + 1)]!;
+    const dx = next.x - prev.x;
+    const dz = next.z - prev.z;
+    const len = Math.hypot(dx, dz) || 1;
+    const nx = -dz / len;
+    const nz = dx / len;
+    positions.push(pts[i]!.x + nx * w, pts[i]!.y + yOff, pts[i]!.z + nz * w);
+    positions.push(pts[i]!.x - nx * w, pts[i]!.y + yOff, pts[i]!.z - nz * w);
+  }
+  const index: number[] = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = i * 2;
+    index.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return geo;
 }

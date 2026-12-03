@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildCards } from './cards';
-import { buildGlobeShell, buildGlassShine } from './globe';
+import { buildGlobeShell } from './globe';
 import { loadHeightmap, toLonLat } from './geo';
 import { Snow } from './snow';
 import { buildTerrain, elevToY } from './terrain';
@@ -36,9 +36,6 @@ globe.add(buildTerrain(heightmap));
 const cards = await buildCards(heightmap);
 globe.add(cards.group);
 globe.add(buildGlobeShell());
-// reflections belong to the room, not to the globe: the shine stays put
-// while the diorama turns inside
-scene.add(buildGlassShine());
 
 const floorAt = (x: number, z: number): number => {
   const [lon, lat] = toLonLat(x, z);

@@ -123,8 +123,8 @@ export function buildGlobeShell(): THREE.Group {
           // a tight sun glint, matching the scene's directional light
           vec3 l = normalize(vec3(-12.0, 24.0, 14.0));
           vec3 h = normalize(v + l);
-          float s = pow(max(dot(n, h), 0.0), 140.0);
-          col += vec3(1.0, 0.97, 0.9) * s * 0.8;
+          float s = pow(max(dot(n, h), 0.0), 300.0);
+          col += vec3(1.0, 0.97, 0.9) * s * 0.7;
           // a broader soft sheen from the same side
           float sheen = pow(max(dot(n, h), 0.0), 14.0);
           col += vec3(0.5, 0.62, 0.75) * sheen * 0.10;
@@ -178,57 +178,4 @@ export function buildGlobeShell(): THREE.Group {
   group.add(plate);
 
   return group;
-}
-
-/**
- * The classic snow-globe shine: two soft curved streaks of reflected light
- * on the upper left of the glass. Lives in the scene, not in the globe, so
- * it stays fixed while the diorama rotates — reflections belong to the room.
- */
-export function buildGlassShine(): THREE.Mesh {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext('2d');
-  if (ctx === null) throw new Error('Could not get a 2d context');
-  ctx.clearRect(0, 0, 512, 512);
-  ctx.filter = 'blur(7px)';
-  ctx.lineCap = 'round';
-  // the long streak
-  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-  ctx.lineWidth = 30;
-  ctx.beginPath();
-  ctx.arc(190, 300, 190, -1.55, -0.55);
-  ctx.stroke();
-  // its thin companion
-  ctx.strokeStyle = 'rgba(255,255,255,0.5)';
-  ctx.lineWidth = 10;
-  ctx.beginPath();
-  ctx.arc(170, 320, 235, -1.45, -0.75);
-  ctx.stroke();
-  // a small comma of light lower right of them
-  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
-  ctx.lineWidth = 16;
-  ctx.beginPath();
-  ctx.arc(330, 380, 40, -2.4, -1.4);
-  ctx.stroke();
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-
-  const shine = new THREE.Mesh(
-    new THREE.PlaneGeometry(15, 15),
-    new THREE.MeshBasicMaterial({
-      map: texture,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      opacity: 0.85,
-    }),
-  );
-  // tangent to the glass on the camera's upper-left side
-  const dir = new THREE.Vector3(-0.34, 0.44, 0.83).normalize();
-  shine.position.copy(dir).multiplyScalar(GLASS_RADIUS + 0.06);
-  shine.lookAt(dir.clone().multiplyScalar(40));
-  shine.renderOrder = 12;
-  return shine;
 }

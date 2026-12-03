@@ -62,21 +62,19 @@ const zamek = `
 <path d="M104 182 L104 152 Q120 138 136 152 L136 182" fill="#4a3018" ${S}/>
 `;
 
-// Szyndzielnia: the famous stone mountain hut (schronisko PTTK, 1933)
-const schronisko = `
-<line x1="112" y1="30" x2="112" y2="52" ${P} stroke="#2b2620"/>
-<path d="M112 32 L138 38 L112 45 Z" fill="#c2452f" ${S}/>
-<path d="M26 92 L120 42 L214 92 Z" fill="#8a4a35" ${S}/>
-<rect x="40" y="92" width="160" height="90" fill="#c9c2b4" ${S}/>
-<path d="M40 118 L200 118 M40 148 L200 148" ${P} stroke="#a89f8e"/>
-<rect x="56" y="102" width="18" height="20" fill="#3a5a78" ${S}/>
-<rect x="88" y="102" width="18" height="20" fill="#3a5a78" ${S}/>
-<rect x="134" y="102" width="18" height="20" fill="#3a5a78" ${S}/>
-<rect x="166" y="102" width="18" height="20" fill="#3a5a78" ${S}/>
-<path d="M106 182 L106 158 Q120 146 134 158 L134 182" fill="#4a3018" ${S}/>
-<rect x="58" y="156" width="18" height="20" fill="#3a5a78" ${S}/>
-<rect x="164" y="156" width="18" height="20" fill="#3a5a78" ${S}/>
-<path d="M14 186 Q70 174 130 182 Q186 190 226 178 L226 198 L14 198 Z" fill="#ffffff" ${N} stroke="#2b2620"/>
+// Szyndzielnia: the PKL chairlift riding up to the summit
+const chairlift = `
+<line x1="8" y1="44" x2="232" y2="72" ${P} stroke="#3f3a33"/>
+<path d="M56 52 L56 164 M38 56 L74 58 M44 164 L68 164" ${P} stroke="#55504a"/>
+<line x1="140" y1="60" x2="140" y2="78" ${P} stroke="#3f3a33"/>
+<rect x="122" y="78" width="10" height="30" rx="3" fill="#2f6fb8" ${S}/>
+<rect x="122" y="102" width="38" height="9" rx="3" fill="#2f6fb8" ${S}/>
+<circle cx="150" cy="88" r="9" fill="#f2c79a" ${S}/>
+<path d="M148 97 L146 106" fill="none" stroke="#c2452f" stroke-width="10" stroke-linecap="round"/>
+<path d="M148 100 L160 94" ${P} stroke="#c2452f"/>
+<path d="M150 111 L158 124 M146 111 L150 126" ${P} stroke="#2b2620"/>
+<path d="M140 128 L172 122" fill="none" stroke="#2b2620" stroke-width="5" stroke-linecap="round"/>
+<path d="M8 176 Q70 150 140 166 Q195 178 232 158 L232 192 L8 192 Z" fill="#ffffff" ${N} stroke="#2b2620"/>
 `;
 
 // Szczyrk: a skier on the slope, the town's winter calling card
@@ -132,7 +130,7 @@ const CARDS: CardDef[] = [
   // town hall on the other side — symbolic effect over exact coordinates
   { id: 'ratusz', svg: ratusz, lat: 49.819, lon: 19.066, widthKm: 2.4 },
   { id: 'zamek', svg: zamek, lat: 49.828, lon: 19.024, widthKm: 2.6 },
-  { id: 'szyndzielnia', svg: schronisko, lat: 49.7667, lon: 19.009, widthKm: 3.4 },
+  { id: 'szyndzielnia', svg: chairlift, lat: 49.7667, lon: 19.009, widthKm: 3.4 },
   { id: 'szczyrk', svg: skier, lat: 49.702, lon: 19.042, widthKm: 3.2 },
   { id: 'skrzyczne', svg: gondola, lat: 49.6854, lon: 19.0308, widthKm: 3.2 },
   { id: 'omega', svg: omega, lat: 49.7217, lon: 19.2019, widthKm: 2.6, onWater: true },
