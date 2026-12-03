@@ -122,9 +122,9 @@ const CARDS: CardDef[] = [
   // perpendicular to the water it holds back, not along the valley
   { id: 'zapora', svg: dam, lat: 49.7505, lon: 19.2135, widthKm: 2.2, heading: Math.PI },
   // flags naming the peaks and the lake, with their heights
-  { id: 'flag-szyndzielnia', flag: { name: 'Szyndzielnia', height: '1026 m n.p.m.' }, lat: 49.769, lon: 18.982, widthKm: 4.0 },
-  { id: 'flag-skrzyczne', flag: { name: 'Skrzyczne', height: '1257 m n.p.m.' }, lat: 49.6679, lon: 19.0169, widthKm: 4.0 },
-  { id: 'flag-jezioro', flag: { name: 'Jezioro Żywieckie', height: '337 m n.p.m.' }, lat: 49.706, lon: 19.195, widthKm: 4.6, onWater: true },
+  { id: 'flag-szyndzielnia', flag: { name: 'Szyndzielnia', height: '1026 m n.p.m.' }, lat: 49.769, lon: 18.982, widthKm: 2.6 },
+  { id: 'flag-skrzyczne', flag: { name: 'Skrzyczne', height: '1257 m n.p.m.' }, lat: 49.6679, lon: 19.0169, widthKm: 2.6 },
+  { id: 'flag-jezioro', flag: { name: 'Jezioro Żywieckie', height: '337 m n.p.m.' }, lat: 49.706, lon: 19.195, widthKm: 3.0, onWater: true },
 ];
 
 // real lift lines, built in 3D along the terrain so the cable actually
@@ -160,12 +160,12 @@ async function cardTexture(svg: string): Promise<THREE.CanvasTexture> {
   return texture;
 }
 
-// a cartoon flag on a pole: the name of a peak or of the lake, and how high
-// it stands; same thick-outline look as the cutout cards
+// a small red pennant on a pole: the name of a peak or of the lake, and how
+// high it stands; one colour, pointed fly, same thick outline as the cutouts
 function flagTexture(name: string, height: string): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
-  canvas.height = 300;
+  canvas.height = 220;
   const ctx = canvas.getContext('2d');
   if (ctx === null) throw new Error('Could not get a 2d context');
   ctx.lineJoin = 'round';
@@ -173,44 +173,41 @@ function flagTexture(name: string, height: string): THREE.CanvasTexture {
   // the pole
   ctx.fillStyle = '#6b4a2f';
   ctx.strokeStyle = '#2b2620';
-  ctx.lineWidth = 7;
+  ctx.lineWidth = 6;
   ctx.beginPath();
-  ctx.roundRect(26, 16, 20, 276, 8);
+  ctx.roundRect(24, 10, 14, 200, 6);
   ctx.fill();
   ctx.stroke();
-  // the cloth, swallowtail at the free end
+  // the pennant: all red, coming to a point at the fly
   ctx.beginPath();
-  ctx.moveTo(44, 22);
-  ctx.lineTo(498, 22);
-  ctx.lineTo(458, 104);
-  ctx.lineTo(498, 186);
-  ctx.lineTo(44, 186);
+  ctx.moveTo(38, 26);
+  ctx.lineTo(420, 26);
+  ctx.lineTo(486, 88);
+  ctx.lineTo(420, 150);
+  ctx.lineTo(38, 150);
   ctx.closePath();
-  ctx.fillStyle = '#f5efdd';
+  ctx.fillStyle = '#c2452f';
   ctx.fill();
   ctx.stroke();
-  // a red band along the hoist, like a real summit flag
-  ctx.fillStyle = '#c2452f';
-  ctx.fillRect(44, 22, 26, 164);
   // the finial
   ctx.beginPath();
-  ctx.arc(36, 12, 9, 0, Math.PI * 2);
-  ctx.fillStyle = '#c2452f';
+  ctx.arc(31, 8, 7, 0, Math.PI * 2);
+  ctx.fillStyle = '#f5efdd';
   ctx.fill();
   ctx.stroke();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  let fs = 52;
+  let fs = 44;
   ctx.font = `700 ${fs}px system-ui, sans-serif`;
-  while (ctx.measureText(name).width > 390 && fs > 26) {
+  while (ctx.measureText(name).width > 360 && fs > 22) {
     fs -= 2;
     ctx.font = `700 ${fs}px system-ui, sans-serif`;
   }
-  ctx.fillStyle = '#2b2620';
-  ctx.fillText(name, 272, 76);
-  ctx.font = '600 38px system-ui, sans-serif';
-  ctx.fillStyle = '#3a5a78';
-  ctx.fillText(height, 272, 138);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(name, 236, 66);
+  ctx.font = '600 32px system-ui, sans-serif';
+  ctx.fillStyle = '#ffe4dd';
+  ctx.fillText(height, 236, 118);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
@@ -233,7 +230,7 @@ export async function buildCards(heightmap: Heightmap): Promise<CardScene> {
       ...(def.flag ? { transparent: true } : { alphaTest: 0.5 }),
     });
     const w = def.widthKm;
-    const h = w * (def.flag ? 300 / 512 : 200 / 240);
+    const h = w * (def.flag ? 220 / 512 : 200 / 240);
     const x = toSceneX(def.lon);
     const z = toSceneZ(def.lat);
     // sit the board on the lowest ground under its footprint, then sink it a
@@ -256,6 +253,7 @@ export async function buildCards(heightmap: Heightmap): Promise<CardScene> {
       // cloth hangs back to back, so the writing is never mirror image
       const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
       back.position.y = h / 2;
+      back.position.z = -0.03; // off the front cloth, or they z-fight
       back.rotation.y = Math.PI;
       card.add(back);
     }
@@ -306,7 +304,7 @@ function buildLift(heightmap: Heightmap, def: LiftDef): THREE.Group {
   const blue = new THREE.MeshLambertMaterial({ color: 0x2f6fb8 });
 
   const curve = new THREE.CatmullRomCurve3(pts);
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 72, 0.045, 6, false), dark));
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 72, 0.03, 6, false), dark));
 
   // pylons along the line, clear of the two stations
   for (let i = 7; i < N; i += 8) {
@@ -314,35 +312,33 @@ function buildLift(heightmap: Heightmap, def: LiftDef): THREE.Group {
     const gy = ground[i]!;
     const h = p.y - gy;
     if (h < 0.35) continue;
-    const pylon = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, h, 6), dark);
+    const pylon = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, h, 6), dark);
     pylon.position.set(p.x, gy + h / 2, p.z);
     g.add(pylon);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.07, 0.07), dark);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 0.05), dark);
     arm.position.set(p.x, p.y, p.z);
     arm.rotation.y = Math.atan2(bz - az, bx - ax) + Math.PI / 2;
     g.add(arm);
   }
 
-  // vehicles hanging from the cable
-  for (const t of [0.16, 0.4, 0.64, 0.86]) {
+  // vehicles hanging from the cable, small and rounded — at diorama scale a
+  // cabin is a rounded pebble on a wire, not a crate
+  for (const t of [0.18, 0.44, 0.7, 0.92]) {
     const p = curve.getPoint(t);
-    const hanger = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.4, 5), dark);
-    hanger.position.set(p.x, p.y - 0.2, p.z);
+    const hanger = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.26, 5), dark);
+    hanger.position.set(p.x, p.y - 0.13, p.z);
     g.add(hanger);
     if (def.enclosed) {
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, 0.5), blue);
-      cabin.position.set(p.x, p.y - 0.7, p.z);
+      const cabin = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.16, 4, 10), blue);
+      cabin.position.set(p.x, p.y - 0.46, p.z);
       g.add(cabin);
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.09, 0.56), dark);
-      roof.position.set(p.x, p.y - 0.38, p.z);
-      g.add(roof);
     } else {
       // open chair: a seat and a backrest, nothing to shut yourself in
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.09, 0.4), red);
-      seat.position.set(p.x, p.y - 0.45, p.z);
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.24), red);
+      seat.position.set(p.x, p.y - 0.3, p.z);
       g.add(seat);
-      const back = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.34, 0.08), red);
-      back.position.set(p.x, p.y - 0.28, p.z + 0.16);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.22, 0.05), red);
+      back.position.set(p.x, p.y - 0.18, p.z + 0.1);
       g.add(back);
     }
   }
