@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { DISC_RADIUS_KM, DISC_Y } from './terrain';
 
 export const GLASS_RADIUS = 15;
 
@@ -89,8 +90,9 @@ export function buildGlobeShell(): THREE.Group {
   );
   group.add(glass);
 
-  // a short turned-wood cup: its wall stays outside the earth column (r 14.1)
-  // at every height, so the sliced-earth skirt never pokes through the wood
+  // a turned-wood cup whose wall rises a little above the map disc's plane and
+  // clamps it from the outside: the disc edge (r 14.1) meets the wood (r 14.5),
+  // so from any angle there is no open ring between the earth and the base
   const profile = [
     new THREE.Vector2(0.0, -14.9),
     new THREE.Vector2(12.5, -14.9),
@@ -98,14 +100,29 @@ export function buildGlobeShell(): THREE.Group {
     new THREE.Vector2(14.2, -14.0),
     new THREE.Vector2(14.35, -12.0),
     new THREE.Vector2(14.45, -8.0),
-    new THREE.Vector2(14.5, -5.0), // hugging the glass from the outside
-    new THREE.Vector2(14.0, -4.9), // top rim, just above the map disc's rim
+    new THREE.Vector2(14.5, DISC_Y), // hugging the glass from the outside
+    new THREE.Vector2(14.5, DISC_Y + 0.85), // wall continues above the disc
+    new THREE.Vector2(14.15, DISC_Y + 0.9), // turned rim, just outside the disc edge
   ];
-  const base = new THREE.Mesh(
-    new THREE.LatheGeometry(profile, 96),
-    new THREE.MeshStandardMaterial({ map: woodTexture(), roughness: 0.5, metalness: 0.05, envMapIntensity: 0.4 }),
-  );
+  const woodMat = new THREE.MeshStandardMaterial({
+    map: woodTexture(),
+    roughness: 0.5,
+    metalness: 0.05,
+    envMapIntensity: 0.4,
+    side: THREE.DoubleSide, // never see through the cup from its inside
+  });
+  const base = new THREE.Mesh(new THREE.LatheGeometry(profile, 96), woodMat);
   group.add(base);
+
+  // a wooden shelf closing the ring between the disc's edge and the wall,
+  // so looking down from above never finds a gap there either
+  const shelf = new THREE.Mesh(
+    new THREE.RingGeometry(DISC_RADIUS_KM - 0.2, 14.52, 96),
+    woodMat,
+  );
+  shelf.rotation.x = -Math.PI / 2;
+  shelf.position.y = DISC_Y + 0.02;
+  group.add(shelf);
 
   const plate = new THREE.Mesh(
     new THREE.PlaneGeometry(8.4, 2.1),

@@ -156,14 +156,6 @@ export function buildTerrain(heightmap: Heightmap): THREE.Group {
   bottom.position.y = DISC_Y - 9.4;
   group.add(bottom);
 
-  const rim = new THREE.Mesh(
-    new THREE.TorusGeometry(DISC_RADIUS_KM, 0.07, 12, 128),
-    new THREE.MeshStandardMaterial({ color: 0x55432f, roughness: 0.8 }),
-  );
-  rim.rotation.x = Math.PI / 2;
-  rim.position.y = DISC_Y;
-  group.add(rim);
-
   group.add(buildLake());
   return group;
 }
