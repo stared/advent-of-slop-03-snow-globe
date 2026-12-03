@@ -17,7 +17,7 @@ app.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 300);
-camera.position.set(-9, 10.5, 48);
+camera.position.set(-9, 10.5, -48);
 camera.lookAt(0, -0.8, 0);
 
 const pmrem = new THREE.PMREMGenerator(renderer);
@@ -25,7 +25,7 @@ scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
 scene.add(new THREE.HemisphereLight(0xcfe3f0, 0x6b5a45, 0.9));
 const sun = new THREE.DirectionalLight(0xfff4e0, 1.7);
-sun.position.set(-12, 24, 14);
+sun.position.set(-12, 24, -14);
 scene.add(sun);
 
 const heightmap = await loadHeightmap('./heightmap.png');
@@ -46,7 +46,11 @@ globe.add(snow.points);
 scene.add(globe);
 snow.shake(0.45); // a settling flurry when the page opens
 
-if (import.meta.env.DEV) (window as unknown as { __scene: THREE.Scene }).__scene = scene;
+if (import.meta.env.DEV) {
+  const w = window as unknown as { __scene: THREE.Scene; __camera: THREE.Camera };
+  w.__scene = scene;
+  w.__camera = camera;
+}
 
 // drag to rotate the whole globe on two axes, quick back-and-forth to shake
 let dragging = false;
@@ -69,7 +73,9 @@ window.addEventListener('pointermove', (e) => {
   lastX = e.clientX;
   lastY = e.clientY;
   globe.rotation.y += dx * 0.009;
-  pitch = Math.max(-1.1, Math.min(1.1, pitch + dy * 0.007));
+  // the camera sits at -z now, so the pitch sign flips to keep the map
+  // rolling under the pointer the way it did before
+  pitch = Math.max(-1.1, Math.min(1.1, pitch - dy * 0.007));
   if (Math.abs(dx) > 8) snow.stir(Math.min(0.6, Math.abs(dx) / 50));
   if (Math.sign(dx) !== Math.sign(lastDx) && Math.abs(dx) > 4 && Math.abs(lastDx) > 4) {
     shakeEnergy = Math.min(1.6, shakeEnergy + 0.9);

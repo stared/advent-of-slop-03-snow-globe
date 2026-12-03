@@ -1,5 +1,9 @@
 // Projection between the region's coordinates and scene units (1 unit = 1 km).
-// Scene axes: +x east, +z north, +y up.
+// Scene axes: +x east, +y up, -z north. Three.js is right handed, so with +z
+// north the map would come out mirrored and the globe would spin the wrong way
+// under the pointer; north therefore sits at -z, which is also where the camera
+// starts, so the default view looks south at the Beskids the way you would
+// actually stand and look at them.
 
 export const CENTER_LAT = 49.76;
 export const CENTER_LON = 19.09;
@@ -19,11 +23,11 @@ export function toSceneX(lon: number): number {
 }
 
 export function toSceneZ(lat: number): number {
-  return (lat - CENTER_LAT) * KM_PER_DEG_LAT;
+  return -(lat - CENTER_LAT) * KM_PER_DEG_LAT;
 }
 
 export function toLonLat(x: number, z: number): [number, number] {
-  return [CENTER_LON + x / KM_PER_DEG_LON, CENTER_LAT + z / KM_PER_DEG_LAT];
+  return [CENTER_LON + x / KM_PER_DEG_LON, CENTER_LAT - z / KM_PER_DEG_LAT];
 }
 
 export interface Heightmap {

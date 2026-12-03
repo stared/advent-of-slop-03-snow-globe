@@ -79,8 +79,6 @@ const chairlift = `
 
 // Szczyrk: a skier on the slope, the town's winter calling card
 const skier = `
-<line x1="14" y1="44" x2="226" y2="62" ${P} stroke="#3f3a33"/>
-<path d="M52 48 L52 150 M36 52 L68 54 M42 150 L62 150" ${P} stroke="#55504a"/>
 <circle cx="152" cy="86" r="12" fill="#f2c79a" ${S}/>
 <path d="M140 84 Q152 72 164 84" fill="#2f5f8f" ${S}/>
 <path d="M150 98 L144 126" fill="none" stroke="#c2452f" stroke-width="12" stroke-linecap="round"/>

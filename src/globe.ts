@@ -121,7 +121,7 @@ export function buildGlobeShell(): THREE.Group {
           float f = pow(1.0 - abs(dot(n, v)), 3.0);
           vec3 col = vec3(0.55, 0.72, 0.9) * f * 0.85;
           // a tight sun glint, matching the scene's directional light
-          vec3 l = normalize(vec3(-12.0, 24.0, 14.0));
+          vec3 l = normalize(vec3(-12.0, 24.0, -14.0));
           vec3 h = normalize(v + l);
           float s = pow(max(dot(n, h), 0.0), 300.0);
           col += vec3(1.0, 0.97, 0.9) * s * 0.7;
@@ -174,7 +174,8 @@ export function buildGlobeShell(): THREE.Group {
     new THREE.PlaneGeometry(8.4, 2.1),
     new THREE.MeshBasicMaterial({ map: plateTexture(), transparent: true }),
   );
-  plate.position.set(0, -9.6, 14.62);
+  plate.position.set(0, -9.6, -14.62);
+  plate.rotation.y = Math.PI; // face the camera at -z, text readable
   group.add(plate);
 
   return group;
