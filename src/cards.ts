@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { type Heightmap, toSceneX, toSceneZ } from './geo';
+import { type Heightmap, toLonLat, toSceneX, toSceneZ } from './geo';
 import { elevToY, LAKE_LEVEL_M } from './terrain';
 
 // Cartoon cutouts, drawn as flat SVGs with thick outlines. Each stands on the
@@ -9,21 +9,37 @@ const S = 'stroke="#2b2620" stroke-width="5" stroke-linejoin="round" stroke-line
 const P = 'fill="none" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"';
 const N = 'stroke-width="5" stroke-linejoin="round" stroke-linecap="round"';
 
+// the real Bielsko-Biała town hall: long neo-Renaissance facade, three stories,
+// mansard roof, and a corner clock tower with an onion helmet and spirelets
 const ratusz = `
-<rect x="34" y="112" width="118" height="70" fill="#f6d98c" ${S}/>
-<path d="M26 112 L160 112 L148 84 L38 84 Z" fill="#c23b2a" ${S}/>
-<rect x="48" y="128" width="14" height="24" fill="#3a7cb8" ${S}/>
-<rect x="76" y="128" width="14" height="24" fill="#3a7cb8" ${S}/>
-<rect x="104" y="128" width="14" height="24" fill="#3a7cb8" ${S}/>
-<rect x="132" y="128" width="14" height="24" fill="#3a7cb8" ${S}/>
-<rect x="152" y="52" width="54" height="130" fill="#f9e6b8" ${S}/>
-<path d="M146 52 L212 52 L179 12 Z" fill="#1e6656" ${S}/>
-<line x1="179" y1="12" x2="179" y2="2" ${P} stroke="#2b2620"/>
-<path d="M179 4 L196 8 L179 13" fill="#d22f2f" ${S}/>
-<circle cx="179" cy="80" r="14" fill="#fff8e0" ${S}/>
-<line x1="179" y1="80" x2="179" y2="71" ${P} stroke="#2b2620"/>
-<line x1="179" y1="80" x2="186" y2="83" ${P} stroke="#2b2620"/>
-<path d="M168 182 L168 158 Q179 148 190 158 L190 182" fill="#6b4226" ${S}/>
+<path d="M14 92 L36 60 L204 60 L226 92 Z" fill="#4b5158" ${S}/>
+<rect x="18" y="92" width="204" height="92" fill="#f2d9a0" ${S}/>
+<rect x="18" y="158" width="204" height="26" fill="#dcc38e" ${S}/>
+<rect x="92" y="72" width="56" height="112" fill="#f7e3b2" ${S}/>
+<path d="M86 72 L154 72 L120 52 Z" fill="#f7e3b2" ${S}/>
+<circle cx="120" cy="66" r="7" fill="#3a7cb8" ${S}/>
+<rect x="168" y="40" width="46" height="144" fill="#f7e3b2" ${S}/>
+<path d="M164 40 C164 22 176 12 191 8 C206 12 218 22 218 40 Z" fill="#2e6b5a" ${S}/>
+<line x1="191" y1="8" x2="191" y2="1" ${P} stroke="#2b2620"/>
+<circle cx="165" cy="36" r="5" fill="#2e6b5a" ${S}/>
+<circle cx="217" cy="36" r="5" fill="#2e6b5a" ${S}/>
+<circle cx="191" cy="62" r="12" fill="#fff8e0" ${S}/>
+<line x1="191" y1="62" x2="191" y2="54" ${P} stroke="#2b2620"/>
+<line x1="191" y1="62" x2="197" y2="65" ${P} stroke="#2b2620"/>
+<rect x="180" y="88" width="22" height="14" fill="#3a7cb8" ${S}/>
+<rect x="28" y="104" width="12" height="26" fill="#3a7cb8" ${S}/>
+<rect x="52" y="104" width="12" height="26" fill="#3a7cb8" ${S}/>
+<rect x="76" y="104" width="12" height="26" fill="#3a7cb8" ${S}/>
+<rect x="102" y="104" width="12" height="26" fill="#3a7cb8" ${S}/>
+<rect x="126" y="104" width="12" height="26" fill="#3a7cb8" ${S}/>
+<rect x="152" y="104" width="12" height="26" fill="#3a7cb8" ${S}/>
+<rect x="28" y="140" width="12" height="14" fill="#3a7cb8" ${S}/>
+<rect x="52" y="140" width="12" height="14" fill="#3a7cb8" ${S}/>
+<rect x="76" y="140" width="12" height="14" fill="#3a7cb8" ${S}/>
+<rect x="102" y="140" width="12" height="14" fill="#3a7cb8" ${S}/>
+<rect x="126" y="140" width="12" height="14" fill="#3a7cb8" ${S}/>
+<rect x="152" y="140" width="12" height="14" fill="#3a7cb8" ${S}/>
+<path d="M110 184 L110 166 Q120 156 130 166 L130 184" fill="#6b4226" ${S}/>
 `;
 
 const zamek = `
@@ -64,20 +80,18 @@ const chairlift = `
 <path d="M10 178 Q70 164 130 174 Q190 184 230 170 L230 192 L10 192 Z" fill="#ffffff" ${N} stroke="#2b2620"/>
 `;
 
-const schronisko = `
-<rect x="42" y="92" width="156" height="90" fill="#f3dda6" ${S}/>
-<path d="M30 92 L210 92 L120 50 Z" fill="#46584e" ${S}/>
-<path d="M64 84 L120 56 L176 84 L164 84 L120 62 L76 84 Z" fill="#ffffff" stroke="none"/>
-<line x1="120" y1="50" x2="120" y2="22" ${P} stroke="#2b2620"/>
-<rect x="120" y="22" width="22" height="7" fill="#ffffff" ${N} stroke="#2b2620"/>
-<rect x="120" y="29" width="22" height="7" fill="#d22f2f" ${N} stroke="#2b2620"/>
-<rect x="56" y="106" width="16" height="18" fill="#3a7cb8" ${S}/>
-<rect x="86" y="106" width="16" height="18" fill="#3a7cb8" ${S}/>
-<rect x="138" y="106" width="16" height="18" fill="#3a7cb8" ${S}/>
-<rect x="168" y="106" width="16" height="18" fill="#3a7cb8" ${S}/>
-<rect x="56" y="140" width="16" height="18" fill="#3a7cb8" ${S}/>
-<rect x="168" y="140" width="16" height="18" fill="#3a7cb8" ${S}/>
-<path d="M108 182 L108 150 Q120 140 132 150 L132 182" fill="#6b4226" ${S}/>
+// PKL Szczyrk: the modern gondola line up to Skrzyczne
+const gondola = `
+<line x1="10" y1="46" x2="230" y2="78" ${P} stroke="#3f3a33"/>
+<path d="M64 54 L64 160 M46 56 L82 58 M52 160 L76 160" ${P} stroke="#55504a"/>
+<path d="M158 68 L158 168 M142 70 L174 72 M148 168 L168 168" ${P} stroke="#55504a"/>
+<line x1="106" y1="60" x2="106" y2="74" ${P} stroke="#3f3a33"/>
+<rect x="92" y="74" width="30" height="26" rx="5" fill="#2f6fb8" ${S}/>
+<rect x="98" y="80" width="18" height="10" fill="#bfe0f2" ${S}/>
+<line x1="196" y1="73" x2="196" y2="87" ${P} stroke="#3f3a33"/>
+<rect x="182" y="87" width="30" height="26" rx="5" fill="#d93a2b" ${S}/>
+<rect x="188" y="93" width="18" height="10" fill="#bfe0f2" ${S}/>
+<path d="M8 176 Q70 150 140 166 Q195 178 232 158 L232 192 L8 192 Z" fill="#ffffff" ${N} stroke="#2b2620"/>
 `;
 
 const omega = `
@@ -104,7 +118,7 @@ const CARDS: CardDef[] = [
   { id: 'zamek', svg: zamek, lat: 49.817, lon: 19.0415, widthKm: 2.6 },
   { id: 'szyndzielnia', svg: cableCar, lat: 49.7667, lon: 19.009, widthKm: 3.4 },
   { id: 'szczyrk', svg: chairlift, lat: 49.702, lon: 19.042, widthKm: 3.2 },
-  { id: 'skrzyczne', svg: schronisko, lat: 49.6854, lon: 19.0308, widthKm: 3.2 },
+  { id: 'skrzyczne', svg: gondola, lat: 49.6854, lon: 19.0308, widthKm: 3.2 },
   { id: 'omega', svg: omega, lat: 49.7217, lon: 19.2019, widthKm: 2.6, onWater: true },
 ];
 
@@ -146,7 +160,16 @@ export async function buildCards(heightmap: Heightmap): Promise<CardScene> {
     const h = w * (200 / 240);
     const x = toSceneX(def.lon);
     const z = toSceneZ(def.lat);
-    const baseY = def.onWater ? elevToY(LAKE_LEVEL_M) + 0.03 : elevToY(heightmap.sample(def.lon, def.lat)) + 0.02;
+    // sit the board on the lowest ground under its footprint, then sink it a
+    // little so it is planted in the terrain rather than floating above it
+    let minElev = Number.POSITIVE_INFINITY;
+    if (!def.onWater) {
+      for (const [ox, oz] of [[0, 0], [w / 2, 0], [-w / 2, 0], [0, w / 2], [0, -w / 2]] as [number, number][]) {
+        const [lon, lat] = toLonLat(x + ox, z + oz);
+        minElev = Math.min(minElev, heightmap.sample(lon, lat));
+      }
+    }
+    const baseY = def.onWater ? elevToY(LAKE_LEVEL_M) + 0.03 : elevToY(minElev) - 0.12;
 
     const card = new THREE.Group();
     const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
@@ -157,11 +180,11 @@ export async function buildCards(heightmap: Heightmap): Promise<CardScene> {
     billboards.push(card);
 
     const shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(w * 0.4, 24),
-      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18 }),
+      new THREE.CircleGeometry(w * 0.3, 24),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 }),
     );
     shadow.rotation.x = -Math.PI / 2;
-    shadow.position.set(x, baseY + 0.01, z);
+    shadow.position.set(x, baseY + 0.04, z);
     group.add(shadow);
   }
   return { group, billboards };

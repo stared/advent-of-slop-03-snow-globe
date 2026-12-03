@@ -48,26 +48,32 @@ snow.shake(0.45); // a settling flurry when the page opens
 
 if (import.meta.env.DEV) (window as unknown as { __scene: THREE.Scene }).__scene = scene;
 
-// drag to rotate the whole globe, quick back-and-forth to shake
+// drag to rotate the whole globe on two axes, quick back-and-forth to shake
 let dragging = false;
 let lastX = 0;
+let lastY = 0;
 let lastDx = 0;
+let pitch = 0;
 let shakeEnergy = 0;
 
 renderer.domElement.addEventListener('pointerdown', (e) => {
   dragging = true;
   lastX = e.clientX;
+  lastY = e.clientY;
   lastDx = 0;
 });
 window.addEventListener('pointermove', (e) => {
   if (!dragging) return;
   const dx = e.clientX - lastX;
+  const dy = e.clientY - lastY;
   lastX = e.clientX;
-  globe.rotation.y += dx * 0.006;
-  if (Math.abs(dx) > 8) snow.stir(Math.min(0.5, Math.abs(dx) / 60));
+  lastY = e.clientY;
+  globe.rotation.y += dx * 0.009;
+  pitch = Math.max(-1.1, Math.min(1.1, pitch + dy * 0.007));
+  if (Math.abs(dx) > 8) snow.stir(Math.min(0.6, Math.abs(dx) / 50));
   if (Math.sign(dx) !== Math.sign(lastDx) && Math.abs(dx) > 4 && Math.abs(lastDx) > 4) {
-    shakeEnergy = Math.min(1.4, shakeEnergy + 0.55);
-    snow.shake(0.55);
+    shakeEnergy = Math.min(1.6, shakeEnergy + 0.9);
+    snow.shake(0.9);
   }
   lastDx = dx;
 });
@@ -90,10 +96,9 @@ const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
-  if (!dragging) globe.rotation.y += dt * 0.02;
-  shakeEnergy = Math.max(0, shakeEnergy - dt * 0.4);
-  globe.rotation.x = Math.sin(t * 0.5) * 0.012 * shakeEnergy;
-  globe.rotation.z = Math.cos(t * 0.42) * 0.01 * shakeEnergy;
+  shakeEnergy = Math.max(0, shakeEnergy - dt * 0.35);
+  globe.rotation.x = pitch + Math.sin(t * 0.5) * 0.03 * shakeEnergy;
+  globe.rotation.z = Math.cos(t * 0.42) * 0.025 * shakeEnergy;
 
   // the cutout boards always face the viewer
   for (const card of cards.billboards) {

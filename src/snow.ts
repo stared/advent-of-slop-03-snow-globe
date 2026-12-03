@@ -3,7 +3,7 @@ import * as THREE from 'three';
 // Snow that lives inside the globe: flakes rest on the terrain and only lift
 // off when the globe is shaken or spun. They never fall from an empty sky.
 
-const COUNT = 1100;
+const COUNT = 1400;
 const SPHERE_R = 14.4; // keep flakes inside the glass
 const GRAVITY = 3.2;
 
@@ -55,7 +55,7 @@ export class Snow {
       new THREE.PointsMaterial({
         map: softFlakeTexture(),
         color: 0xffffff,
-        size: 0.3,
+        size: 0.45,
         transparent: true,
         opacity: 1,
         depthWrite: false,
@@ -66,17 +66,16 @@ export class Snow {
 
   /** A shake: lift a share of the resting flakes into a swirl. */
   shake(strength: number): void {
-    this.energy = Math.min(1.6, this.energy + strength);
+    this.energy = Math.min(2, this.energy + strength);
     for (let i = 0; i < COUNT; i++) {
       if (this.settled[i] === 0) continue;
       if (Math.random() > strength) continue;
       this.settled[i] = 0;
       const ix = i * 3;
       const a = Math.random() * Math.PI * 2;
-      const up = 1.2 + Math.random() * 2.6;
-      this.vel[ix] = Math.cos(a) * (0.6 + Math.random() * 1.6);
-      this.vel[ix + 1] = up;
-      this.vel[ix + 2] = Math.sin(a) * (0.6 + Math.random() * 1.6);
+      this.vel[ix] = Math.cos(a) * (1.5 + Math.random() * 3.0);
+      this.vel[ix + 1] = 2.5 + Math.random() * 4.0;
+      this.vel[ix + 2] = Math.sin(a) * (1.5 + Math.random() * 3.0);
     }
   }
 
@@ -98,7 +97,7 @@ export class Snow {
   }
 
   update(dt: number, t: number): void {
-    this.energy = Math.max(0, this.energy - dt * 0.45);
+    this.energy = Math.max(0, this.energy - dt * 0.3);
     const swirl = this.energy;
     for (let i = 0; i < COUNT; i++) {
       const ix = i * 3;

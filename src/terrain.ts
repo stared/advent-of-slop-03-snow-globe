@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import lakeJson from './data/lake-zywiec.json';
 import { type Heightmap, toLonLat, toSceneX, toSceneZ } from './geo';
 
-export const DISC_RADIUS_KM = 13;
+export const DISC_RADIUS_KM = 14.1; // at DISC_Y the glass sphere is 14.14 wide: no gap
 export const BASE_ELEV_M = 250; // the "sea level" the disc is carved from
 export const EXAGGERATION = 2.0;
 export const LAKE_LEVEL_M = 337;
