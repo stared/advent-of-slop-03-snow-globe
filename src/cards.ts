@@ -179,14 +179,6 @@ export async function buildCards(heightmap: Heightmap): Promise<CardScene> {
     // map centre and turns with the globe, never chasing the camera
     card.rotation.y = Math.atan2(x, z);
     group.add(card);
-
-    const shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(w * 0.3, 24),
-      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 }),
-    );
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.position.set(x, baseY + 0.04, z);
-    group.add(shadow);
   }
   return { group };
 }

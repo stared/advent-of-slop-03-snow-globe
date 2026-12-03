@@ -3,7 +3,7 @@ import * as THREE from 'three';
 // Snow that lives inside the globe: flakes rest on the terrain and only lift
 // off when the globe is shaken or spun. They never fall from an empty sky.
 
-const COUNT = 2400;
+const COUNT = 20000;
 const SPHERE_R = 14.4; // keep flakes inside the glass
 const GRAVITY = 2.2;
 
@@ -73,9 +73,11 @@ export class Snow {
       this.settled[i] = 0;
       const ix = i * 3;
       const a = Math.random() * Math.PI * 2;
-      this.vel[ix] = Math.cos(a) * (2.0 + Math.random() * 3.0);
-      this.vel[ix + 1] = 10 + Math.random() * 6;
-      this.vel[ix + 2] = Math.sin(a) * (2.0 + Math.random() * 3.0);
+      // a gentle launch: the sustained swirl below carries them up, rather
+      // than a jumpy rocket burst
+      this.vel[ix] = Math.cos(a) * (1.2 + Math.random() * 2.0);
+      this.vel[ix + 1] = 2.5 + Math.random() * 3.0;
+      this.vel[ix + 2] = Math.sin(a) * (1.2 + Math.random() * 2.0);
     }
   }
 
@@ -97,7 +99,7 @@ export class Snow {
   }
 
   update(dt: number, t: number): void {
-    this.energy = Math.max(0, this.energy - dt * 0.3);
+    this.energy = Math.max(0, this.energy - dt * 0.22);
     const swirl = this.energy;
     for (let i = 0; i < COUNT; i++) {
       const ix = i * 3;
@@ -108,7 +110,7 @@ export class Snow {
 
       if (this.settled[i] === 1) {
         // resting on the terrain; a strong-enough swirl can pick it back up
-        if (swirl > 0.15 && Math.random() < swirl * dt * 2.5) {
+        if (swirl > 0.15 && Math.random() < swirl * dt * 4) {
           this.settled[i] = 0;
           const a = Math.random() * Math.PI * 2;
           this.vel[ix] = Math.cos(a) * swirl;
@@ -126,15 +128,18 @@ export class Snow {
       let vz = this.vel[ix + 2] ?? 0;
 
       vy -= GRAVITY * dt;
-      // light drag, so flakes can reach the top of the globe on a good shake
+      // while the shake energy lasts, the swirling water lifts flakes: above
+      // ~0.65 energy the lift beats gravity, so they fill the whole globe
+      vy += swirl * 3.4 * dt;
+      // light drag, so flakes drift rather than rocket
       const drag = Math.max(0, 1 - 0.5 * dt);
       vx *= drag;
       vy *= drag;
       vz *= drag;
-      // slow turbulent drift while energy lasts
-      vx += Math.sin(t * 1.3 + p) * 0.5 * swirl * dt;
-      vy += Math.cos(t * 1.1 + p * 2) * 0.4 * swirl * dt;
-      vz += Math.cos(t * 0.9 + p) * 0.5 * swirl * dt;
+      // turbulent drift while energy lasts
+      vx += Math.sin(t * 1.3 + p) * 1.4 * swirl * dt;
+      vy += Math.cos(t * 1.1 + p * 2) * 1.0 * swirl * dt;
+      vz += Math.cos(t * 0.9 + p) * 1.4 * swirl * dt;
 
       let x = x0 + vx * dt;
       let y = y0 + vy * dt;
