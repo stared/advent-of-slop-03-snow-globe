@@ -24,7 +24,9 @@ function plateTexture(): THREE.CanvasTexture {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('Bielsko-Biała', 512, 132);
-  return new THREE.CanvasTexture(canvas);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
@@ -35,6 +37,38 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.arcTo(x, y + h, x, y, r);
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
+}
+
+function woodTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  if (ctx === null) throw new Error('Could not get a 2d context');
+  ctx.fillStyle = '#4a2c15';
+  ctx.fillRect(0, 0, 1024, 512);
+  // grain streaks running along the lathe (vertical on the model)
+  for (let i = 0; i < 260; i++) {
+    const x = Math.random() * 1024;
+    const w = 1 + Math.random() * 5;
+    const light = 14 + Math.random() * 22;
+    ctx.fillStyle = `hsla(24, ${35 + Math.random() * 20}%, ${light}%, ${0.2 + Math.random() * 0.28})`;
+    ctx.fillRect(x, 0, w, 512);
+  }
+  // a few darker knots
+  for (let i = 0; i < 14; i++) {
+    const x = Math.random() * 1024;
+    const y = Math.random() * 512;
+    ctx.fillStyle = `hsla(20, 45%, 10%, ${0.14 + Math.random() * 0.12})`;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 1.5 + Math.random() * 4, 8 + Math.random() * 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
 
 export function buildGlobeShell(): THREE.Group {
@@ -55,20 +89,21 @@ export function buildGlobeShell(): THREE.Group {
   );
   group.add(glass);
 
+  // a short turned-wood cup: its lip hugs the map disc, hiding the earth column
   const profile = [
-    new THREE.Vector2(0.0, -16.7),
-    new THREE.Vector2(14.5, -16.7),
-    new THREE.Vector2(15.2, -15.8),
-    new THREE.Vector2(15.0, -14.0),
-    new THREE.Vector2(14.2, -11.0),
-    new THREE.Vector2(13.6, -8.0),
-    new THREE.Vector2(14.3, -5.0),
-    new THREE.Vector2(14.7, -3.8),
-    new THREE.Vector2(14.3, -3.6),
+    new THREE.Vector2(0.0, -14.9),
+    new THREE.Vector2(10.0, -14.9),
+    new THREE.Vector2(11.8, -14.5),
+    new THREE.Vector2(12.6, -13.5),
+    new THREE.Vector2(13.2, -11.0),
+    new THREE.Vector2(13.6, -8.5),
+    new THREE.Vector2(13.8, -6.8),
+    new THREE.Vector2(13.9, -5.6),
+    new THREE.Vector2(13.45, -5.3), // lip, just outside the map disc's rim
   ];
   const base = new THREE.Mesh(
     new THREE.LatheGeometry(profile, 96),
-    new THREE.MeshStandardMaterial({ color: 0x5e3c22, roughness: 0.7 }),
+    new THREE.MeshStandardMaterial({ map: woodTexture(), roughness: 0.5, metalness: 0.05, envMapIntensity: 0.4 }),
   );
   group.add(base);
 
@@ -76,7 +111,7 @@ export function buildGlobeShell(): THREE.Group {
     new THREE.PlaneGeometry(8.4, 2.1),
     new THREE.MeshBasicMaterial({ map: plateTexture(), transparent: true }),
   );
-  plate.position.set(0, -9.2, 14.05);
+  plate.position.set(0, -9.6, 13.45);
   group.add(plate);
 
   return group;

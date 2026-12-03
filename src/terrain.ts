@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import lakeJson from './data/lake-zywiec.json';
 import { type Heightmap, toLonLat, toSceneX, toSceneZ } from './geo';
 
-export const DISC_RADIUS_KM = 14;
+export const DISC_RADIUS_KM = 13;
 export const BASE_ELEV_M = 250; // the "sea level" the disc is carved from
 export const EXAGGERATION = 2.0;
 export const LAKE_LEVEL_M = 337;
-export const DISC_Y = -4; // where the map disc sits inside the glass sphere
+export const DISC_Y = -5; // where the map disc sits inside the glass sphere
 
 export const elevToY = (m: number): number => ((m - BASE_ELEV_M) / 1000) * EXAGGERATION + DISC_Y;
 
@@ -112,7 +112,7 @@ function buildLake(): THREE.Group {
     });
     const water = new THREE.Mesh(
       new THREE.ShapeGeometry(shape),
-      new THREE.MeshStandardMaterial({ color: 0x7fb0d4, roughness: 0.4, metalness: 0.05 }),
+      new THREE.MeshStandardMaterial({ color: 0x5b9bd0, roughness: 0.35, metalness: 0.05 }),
     );
     water.rotation.x = -Math.PI / 2;
     water.position.y = waterY;
@@ -140,12 +140,12 @@ export function buildTerrain(heightmap: Heightmap): THREE.Group {
   );
   group.add(terrain);
 
-  // the sliced-earth rim and bottom, so the disc reads as a solid diorama
+  // the sliced-earth column, reaching down to the base so there is no void
   const skirt = new THREE.Mesh(
-    new THREE.CylinderGeometry(DISC_RADIUS_KM, DISC_RADIUS_KM, 1.7, 96, 1, true),
+    new THREE.CylinderGeometry(DISC_RADIUS_KM, DISC_RADIUS_KM, 9.4, 96, 1, true),
     new THREE.MeshStandardMaterial({ color: 0x8a6a4a, roughness: 0.9 }),
   );
-  skirt.position.y = DISC_Y - 0.85;
+  skirt.position.y = DISC_Y - 4.7;
   group.add(skirt);
 
   const bottom = new THREE.Mesh(
@@ -153,7 +153,7 @@ export function buildTerrain(heightmap: Heightmap): THREE.Group {
     new THREE.MeshStandardMaterial({ color: 0x6b4e33, roughness: 0.9 }),
   );
   bottom.rotation.x = Math.PI / 2;
-  bottom.position.y = DISC_Y - 1.7;
+  bottom.position.y = DISC_Y - 9.4;
   group.add(bottom);
 
   const rim = new THREE.Mesh(
