@@ -40,6 +40,8 @@ const ratusz = `
 <rect x="126" y="140" width="12" height="14" fill="#3a7cb8" ${S}/>
 <rect x="152" y="140" width="12" height="14" fill="#3a7cb8" ${S}/>
 <path d="M110 184 L110 166 Q120 156 130 166 L130 184" fill="#6b4226" ${S}/>
+<line x1="191" y1="15" x2="191" y2="5" ${P} stroke="#2b2620"/>
+<path d="M191 6 L213 11 L191 16 Z" fill="#c2452f" ${S}/>
 `;
 
 const zamek = `
@@ -54,6 +56,8 @@ const zamek = `
 <rect x="146" y="92" width="14" height="20" fill="#3a7cb8" ${S}/>
 <rect x="30" y="62" width="56" height="120" fill="#f2dfae" ${S}/>
 <path d="M22 62 L94 62 L58 24 Z" fill="#2c6552" ${S}/>
+<line x1="58" y1="24" x2="58" y2="8" ${P} stroke="#2b2620"/>
+<path d="M58 9 L82 15 L58 21 Z" fill="#c2452f" ${S}/>
 <rect x="50" y="84" width="14" height="18" fill="#3a7cb8" ${S}/>
 <path d="M104 182 L104 152 Q120 138 136 152 L136 182" fill="#4a3018" ${S}/>
 `;
@@ -124,8 +128,10 @@ interface CardDef {
 }
 
 const CARDS: CardDef[] = [
-  { id: 'ratusz', svg: ratusz, lat: 49.8218, lon: 19.0506, widthKm: 2.4 },
-  { id: 'zamek', svg: zamek, lat: 49.817, lon: 19.0415, widthKm: 2.6 },
+  // spread apart on purpose: the castle on its hill west of the Biała, the
+  // town hall on the other side — symbolic effect over exact coordinates
+  { id: 'ratusz', svg: ratusz, lat: 49.819, lon: 19.066, widthKm: 2.4 },
+  { id: 'zamek', svg: zamek, lat: 49.828, lon: 19.024, widthKm: 2.6 },
   { id: 'szyndzielnia', svg: schronisko, lat: 49.7667, lon: 19.009, widthKm: 3.4 },
   { id: 'szczyrk', svg: skier, lat: 49.702, lon: 19.042, widthKm: 3.2 },
   { id: 'skrzyczne', svg: gondola, lat: 49.6854, lon: 19.0308, widthKm: 3.2 },

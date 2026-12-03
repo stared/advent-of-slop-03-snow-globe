@@ -157,5 +157,69 @@ export function buildTerrain(heightmap: Heightmap): THREE.Group {
   group.add(bottom);
 
   group.add(buildLake());
+  group.add(buildRivers(heightmap));
+  return group;
+}
+
+// Cartoon rivers: thick blue ribbons with a dark outline, drawn along the
+// real courses of the Biała (through Bielsko-Biała, between the castle and
+// the town hall) and the smaller Potok Straceński joining it from the west.
+const RIVERS: { name: string; radiusKm: number; path: [number, number][] }[] = [
+  {
+    name: 'biala',
+    radiusKm: 0.3,
+    path: [
+      [49.665, 19.075],
+      [49.695, 19.068],
+      [49.725, 19.072],
+      [49.755, 19.075],
+      [49.78, 19.068],
+      [49.8, 19.058],
+      [49.815, 19.05],
+      [49.832, 19.047],
+      [49.855, 19.043],
+      [49.88, 19.048],
+    ],
+  },
+  {
+    name: 'stracenski',
+    radiusKm: 0.17,
+    path: [
+      [49.795, 19.005],
+      [49.812, 19.022],
+      [49.828, 19.038],
+      [49.836, 19.046],
+    ],
+  },
+];
+
+function buildRivers(heightmap: Heightmap): THREE.Group {
+  const group = new THREE.Group();
+  for (const river of RIVERS) {
+    // drape the curve on the terrain: build it once, then re-seat every
+    // sampled point on the actual ground so the ribbon hugs the valley
+    const coarse = new THREE.CatmullRomCurve3(
+      river.path.map(([lat, lon]) => new THREE.Vector3(toSceneX(lon), 0, toSceneZ(lat))),
+      false,
+      'catmullrom',
+      0.5,
+    );
+    const seated: THREE.Vector3[] = [];
+    for (const pt of coarse.getPoints(90)) {
+      const [lon, lat] = toLonLat(pt.x, pt.z);
+      seated.push(new THREE.Vector3(pt.x, elevToY(heightmap.sample(lon, lat)) + 0.06, pt.z));
+    }
+    const curve = new THREE.CatmullRomCurve3(seated, false, 'catmullrom', 0.5);
+    // dark outline tube first, then the water itself: flat colours, no lighting
+    const outline = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 96, river.radiusKm + 0.07, 8, false),
+      new THREE.MeshBasicMaterial({ color: 0x274f73 }),
+    );
+    const water = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 96, river.radiusKm, 8, false),
+      new THREE.MeshBasicMaterial({ color: 0x5b9fd4 }),
+    );
+    group.add(outline, water);
+  }
   return group;
 }
