@@ -62,7 +62,7 @@ const zamek = `
 <path d="M104 182 L104 152 Q120 138 136 152 L136 182" fill="#4a3018" ${S}/>
 `;
 
-// Szyndzielnia: the PKL chairlift riding up to the summit
+// The Szczyrk / Skrzyczne side: open chairlifts, the old-school kind
 const chairlift = `
 <line x1="8" y1="44" x2="232" y2="72" ${P} stroke="#3f3a33"/>
 <path d="M56 52 L56 164 M38 56 L74 58 M44 164 L68 164" ${P} stroke="#55504a"/>
@@ -89,7 +89,7 @@ const skier = `
 <path d="M10 178 Q70 164 130 174 Q190 184 230 170 L230 192 L10 192 Z" fill="#ffffff" ${N} stroke="#2b2620"/>
 `;
 
-// PKL Szczyrk: the modern gondola line up to Skrzyczne
+// PKL Szyndzielnia in Bielsko: the cable car rides in closed cabins
 const gondola = `
 <line x1="8" y1="48" x2="232" y2="76" ${P} stroke="#3f3a33"/>
 <path d="M56 56 L56 164 M38 60 L74 62 M44 164 L68 164" ${P} stroke="#55504a"/>
@@ -100,6 +100,19 @@ const gondola = `
 <rect x="176" y="84" width="34" height="30" rx="6" fill="#d93a2b" ${S}/>
 <rect x="182" y="90" width="22" height="10" fill="#bfe0f2" ${S}/>
 <path d="M8 176 Q70 150 140 166 Q195 178 232 158 L232 192 L8 192 Z" fill="#ffffff" ${N} stroke="#2b2620"/>
+`;
+
+// the Tresna dam, where the Soła leaves Jezioro Żywieckie: concrete wall
+// across the valley, an intake tower, and the spillway jet below
+const dam = `
+<path d="M6 112 Q50 104 92 110 L92 158 L6 158 Z" fill="#6fb0e0" ${N} stroke="#2b2620"/>
+<path d="M96 60 L150 60 L162 158 L84 158 Z" fill="#d5d1c9" ${S}/>
+<rect x="88" y="48" width="70" height="14" rx="4" fill="#ece9e2" ${S}/>
+<rect x="108" y="22" width="26" height="26" fill="#b8b4ac" ${S}/>
+<path d="M104 22 L121 10 L138 22 Z" fill="#8a4a35" ${S}/>
+<path d="M152 92 Q176 120 168 156 L190 156 Q196 116 172 88 Z" fill="#9fd0ee" ${N} stroke="#2b2620"/>
+<path d="M164 158 Q200 152 234 160 L234 176 Q198 168 158 172 Z" fill="#6fb0e0" ${N} stroke="#2b2620"/>
+<path d="M8 160 Q70 150 130 160 Q190 168 232 156 L232 192 L8 192 Z" fill="#ffffff" ${N} stroke="#2b2620"/>
 `;
 
 const omega = `
@@ -116,7 +129,8 @@ const omega = `
 
 interface CardDef {
   id: string;
-  svg: string;
+  svg?: string;
+  tag?: { name: string; height: string };
   lat: number;
   lon: number;
   widthKm: number;
@@ -128,10 +142,15 @@ const CARDS: CardDef[] = [
   // town hall on the other side — symbolic effect over exact coordinates
   { id: 'ratusz', svg: ratusz, lat: 49.819, lon: 19.066, widthKm: 2.4 },
   { id: 'zamek', svg: zamek, lat: 49.828, lon: 19.024, widthKm: 2.6 },
-  { id: 'szyndzielnia', svg: chairlift, lat: 49.7667, lon: 19.009, widthKm: 3.4 },
+  { id: 'szyndzielnia', svg: gondola, lat: 49.7667, lon: 19.009, widthKm: 3.4 },
   { id: 'szczyrk', svg: skier, lat: 49.702, lon: 19.042, widthKm: 3.2 },
-  { id: 'skrzyczne', svg: gondola, lat: 49.6854, lon: 19.0308, widthKm: 3.2 },
+  { id: 'skrzyczne', svg: chairlift, lat: 49.6854, lon: 19.0308, widthKm: 3.2 },
   { id: 'omega', svg: omega, lat: 49.7217, lon: 19.2019, widthKm: 2.6, onWater: true },
+  { id: 'zapora', svg: dam, lat: 49.7505, lon: 19.2135, widthKm: 2.2 },
+  // glass tags: what each peak is called and how high it stands
+  { id: 'tag-szyndzielnia', tag: { name: 'Szyndzielnia', height: '1026 m n.p.m.' }, lat: 49.769, lon: 18.982, widthKm: 4.0 },
+  { id: 'tag-skrzyczne', tag: { name: 'Skrzyczne', height: '1257 m n.p.m.' }, lat: 49.6679, lon: 19.0169, widthKm: 4.0 },
+  { id: 'tag-jezioro', tag: { name: 'Jezioro Żywieckie', height: '337 m n.p.m.' }, lat: 49.706, lon: 19.195, widthKm: 4.6, onWater: true },
 ];
 
 async function cardTexture(svg: string): Promise<THREE.CanvasTexture> {
@@ -152,6 +171,49 @@ async function cardTexture(svg: string): Promise<THREE.CanvasTexture> {
   return texture;
 }
 
+// a small frosted-glass plate: the name of a peak or of the lake, and how
+// high it stands; same thick-outline cartoon look as the cutouts
+function tagTexture(name: string, height: string): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 160;
+  const ctx = canvas.getContext('2d');
+  if (ctx === null) throw new Error('Could not get a 2d context');
+  ctx.beginPath();
+  ctx.roundRect(10, 10, 492, 140, 26);
+  ctx.fillStyle = 'rgba(226,240,250,0.55)';
+  ctx.fill();
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = '#2b2620';
+  ctx.stroke();
+  // a streak of light across the glass
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  ctx.translate(140, 0);
+  ctx.rotate(-0.35);
+  ctx.fillRect(0, -60, 44, 300);
+  ctx.fillRect(62, -60, 16, 300);
+  ctx.restore();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  let fs = 54;
+  ctx.font = `700 ${fs}px system-ui, sans-serif`;
+  while (ctx.measureText(name).width > 460 && fs > 30) {
+    fs -= 2;
+    ctx.font = `700 ${fs}px system-ui, sans-serif`;
+  }
+  ctx.fillStyle = '#2b2620';
+  ctx.fillText(name, 256, 60);
+  ctx.font = '600 40px system-ui, sans-serif';
+  ctx.fillStyle = '#3a5a78';
+  ctx.fillText(height, 256, 114);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+}
+
 export interface CardScene {
   group: THREE.Group;
 }
@@ -159,14 +221,16 @@ export interface CardScene {
 export async function buildCards(heightmap: Heightmap): Promise<CardScene> {
   const group = new THREE.Group();
   for (const def of CARDS) {
-    const texture = await cardTexture(def.svg);
+    const texture = def.tag
+      ? tagTexture(def.tag.name, def.tag.height)
+      : await cardTexture(def.svg ?? '');
     const material = new THREE.MeshLambertMaterial({
       map: texture,
       side: THREE.DoubleSide,
-      alphaTest: 0.5,
+      ...(def.tag ? { transparent: true } : { alphaTest: 0.5 }),
     });
     const w = def.widthKm;
-    const h = w * (200 / 240);
+    const h = w * (def.tag ? 160 / 512 : 200 / 240);
     const x = toSceneX(def.lon);
     const z = toSceneZ(def.lat);
     // sit the board on the lowest ground under its footprint, then sink it a

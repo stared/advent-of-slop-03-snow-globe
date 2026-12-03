@@ -3,7 +3,7 @@ import * as THREE from 'three';
 // Snow that lives inside the globe: flakes rest on the terrain and only lift
 // off when the globe is shaken or spun. They never fall from an empty sky.
 
-const COUNT = 20000;
+const COUNT = 30000;
 const SPHERE_R = 14.4; // keep flakes inside the glass
 // net weight of a flake in water (gravity minus buoyancy); with the coupling
 // below a free flake sinks at about 2 units/s — a clearly visible fall
@@ -12,6 +12,9 @@ const COUPLING = 4.0; // how tightly a flake follows the water around it
 // random walk added to every flake's velocity each frame; real snow in water
 // never traces a clean, followable line
 const JITTER = 10.0;
+// a flake at rest spreads into a patch this many times its falling size:
+// enough that the settled layer closes up into a white blanket
+const BLANKET = 2.4;
 
 function softFlakeTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -33,6 +36,7 @@ export class Snow {
   private readonly pos: Float32Array;
   private readonly vel: Float32Array;
   private readonly size: Float32Array;
+  private readonly base: Float32Array;
   private readonly phase: Float32Array;
   private readonly dphase: Float32Array;
   private readonly weight: Float32Array;
@@ -46,13 +50,14 @@ export class Snow {
     this.pos = new Float32Array(COUNT * 3);
     this.vel = new Float32Array(COUNT * 3);
     this.size = new Float32Array(COUNT);
+    this.base = new Float32Array(COUNT);
     this.phase = new Float32Array(COUNT);
     this.dphase = new Float32Array(COUNT);
     this.weight = new Float32Array(COUNT);
     this.cpl = new Float32Array(COUNT);
     this.settled = new Uint8Array(COUNT);
     for (let i = 0; i < COUNT; i++) {
-      const r = Math.sqrt(Math.random()) * 12.6;
+      const r = Math.sqrt(Math.random()) * 13.4;
       const a = Math.random() * Math.PI * 2;
       const x = r * Math.cos(a);
       const z = r * Math.sin(a);
@@ -67,8 +72,11 @@ export class Snow {
       this.weight[i] = 0.5 + Math.random() * 1.4;
       this.cpl[i] = 0.65 + Math.random() * 0.9;
       // flakes come in different sizes too — uniform dots make the streams
-      // easy for the eye to pick apart
-      this.size[i] = 0.22 + Math.random() * Math.random() * 0.5;
+      // easy for the eye to pick apart; on the ground a flake spreads into a
+      // patch of blanket, so the settled layer reads as snow cover, not dots
+      const bs = 0.22 + Math.random() * Math.random() * 0.5;
+      this.base[i] = bs;
+      this.size[i] = bs * BLANKET;
       this.settled[i] = 1;
     }
     const geo = new THREE.BufferGeometry();
@@ -162,10 +170,12 @@ export class Snow {
             this.vel[ix + 2] = uz + (Math.random() - 0.5) * 2.2;
           } else {
             this.pos[ix + 1] = ground + 0.05;
+            this.size[i] = Math.min((this.base[i] ?? 0) * BLANKET, (this.size[i] ?? 0) + dt * 0.9);
             continue;
           }
         } else {
           this.pos[ix + 1] = ground + 0.05;
+          this.size[i] = Math.min((this.base[i] ?? 0) * BLANKET, (this.size[i] ?? 0) + dt * 0.9);
           continue;
         }
       }
@@ -173,6 +183,9 @@ export class Snow {
       let vx = this.vel[ix] ?? 0;
       let vy = this.vel[ix + 1] ?? 0;
       let vz = this.vel[ix + 2] ?? 0;
+
+      // back in the water a flake shrinks to its true, small size
+      this.size[i] = Math.max(this.base[i] ?? 0, (this.size[i] ?? 0) - dt * 1.6);
 
       // the flake is dragged toward the water's current, then slips through
       // it under its own (buoyancy-reduced) weight; no two flakes weigh or
@@ -225,5 +238,7 @@ export class Snow {
     }
     const attr = this.points.geometry.attributes.position;
     if (attr !== undefined) attr.needsUpdate = true;
+    const sizeAttr = this.points.geometry.attributes.aSize;
+    if (sizeAttr !== undefined) sizeAttr.needsUpdate = true;
   }
 }
