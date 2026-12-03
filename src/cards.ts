@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { type Heightmap, toLonLat, toSceneX, toSceneZ } from './geo';
 import { elevToY, LAKE_LEVEL_M } from './terrain';
 
-// Cartoon cutouts, drawn as flat SVGs with thick outlines. Each stands on the
-// map as a single board that always faces the viewer, like a signpost.
+// Cartoon cutouts, drawn as flat SVGs with thick outlines. Each is planted on
+// the map as a single board and turns with the globe, like a diorama signpost.
 
 const S = 'stroke="#2b2620" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"';
 const P = 'fill="none" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"';
@@ -58,39 +58,47 @@ const zamek = `
 <path d="M104 182 L104 152 Q120 138 136 152 L136 182" fill="#4a3018" ${S}/>
 `;
 
-const cableCar = `
-<line x1="8" y1="58" x2="232" y2="42" ${P} stroke="#3f3a33"/>
-<path d="M170 46 L170 168 M150 52 L190 48 M158 168 L182 168" ${P} stroke="#55504a"/>
-<path d="M44 56 L44 150 M30 60 L58 58 M34 150 L54 150" ${P} stroke="#55504a"/>
-<line x1="108" y1="50" x2="108" y2="70" ${P} stroke="#3f3a33"/>
-<rect x="90" y="70" width="38" height="32" rx="6" fill="#d93a2b" ${S}/>
-<rect x="98" y="78" width="22" height="12" fill="#bfe0f2" ${S}/>
-<path d="M10 176 Q60 158 120 170 Q180 180 230 164 L230 190 L10 190 Z" fill="#ffffff" ${N} stroke="#2b2620"/>
+// Szyndzielnia: the famous stone mountain hut (schronisko PTTK, 1933)
+const schronisko = `
+<line x1="112" y1="30" x2="112" y2="52" ${P} stroke="#2b2620"/>
+<path d="M112 32 L138 38 L112 45 Z" fill="#c2452f" ${S}/>
+<path d="M26 92 L120 42 L214 92 Z" fill="#8a4a35" ${S}/>
+<rect x="40" y="92" width="160" height="90" fill="#c9c2b4" ${S}/>
+<path d="M40 118 L200 118 M40 148 L200 148" ${P} stroke="#a89f8e"/>
+<rect x="56" y="102" width="18" height="20" fill="#3a5a78" ${S}/>
+<rect x="88" y="102" width="18" height="20" fill="#3a5a78" ${S}/>
+<rect x="134" y="102" width="18" height="20" fill="#3a5a78" ${S}/>
+<rect x="166" y="102" width="18" height="20" fill="#3a5a78" ${S}/>
+<path d="M106 182 L106 158 Q120 146 134 158 L134 182" fill="#4a3018" ${S}/>
+<rect x="58" y="156" width="18" height="20" fill="#3a5a78" ${S}/>
+<rect x="164" y="156" width="18" height="20" fill="#3a5a78" ${S}/>
+<path d="M14 186 Q70 174 130 182 Q186 190 226 178 L226 198 L14 198 Z" fill="#ffffff" ${N} stroke="#2b2620"/>
 `;
 
-const chairlift = `
-<line x1="14" y1="48" x2="226" y2="66" ${P} stroke="#3f3a33"/>
-<path d="M62 52 L62 158 M44 56 L80 58 M50 158 L74 158" ${P} stroke="#55504a"/>
-<line x1="140" y1="58" x2="140" y2="82" ${P} stroke="#3f3a33"/>
-<path d="M128 82 L152 82 L152 104 M128 82 L128 100" ${P} stroke="#2f5f8f"/>
-<line x1="132" y1="104" x2="132" y2="118" ${P} stroke="#2f5f8f"/>
-<circle cx="186" cy="118" r="9" fill="#f2c79a" ${S}/>
-<path d="M186 127 L186 146 M186 132 L176 140 M186 132 L198 138 M186 146 L178 158 M186 146 L196 157" ${P} stroke="#c2452f"/>
-<path d="M168 160 L206 154 M170 164 L208 158" ${P} stroke="#2b2620"/>
+// Szczyrk: a skier on the slope, the town's winter calling card
+const skier = `
+<line x1="14" y1="44" x2="226" y2="62" ${P} stroke="#3f3a33"/>
+<path d="M52 48 L52 150 M36 52 L68 54 M42 150 L62 150" ${P} stroke="#55504a"/>
+<circle cx="152" cy="86" r="12" fill="#f2c79a" ${S}/>
+<path d="M140 84 Q152 72 164 84" fill="#2f5f8f" ${S}/>
+<path d="M150 98 L144 126" fill="none" stroke="#c2452f" stroke-width="12" stroke-linecap="round"/>
+<path d="M148 106 L126 116 M150 108 L174 100" ${P} stroke="#c2452f"/>
+<path d="M126 116 L120 148 M174 100 L182 146" ${P} stroke="#2b2620"/>
+<path d="M144 126 L134 142 M144 126 L156 140" fill="none" stroke="#2f5f8f" stroke-width="8" stroke-linecap="round"/>
+<path d="M110 152 L170 138 M116 160 L178 146" fill="none" stroke="#2b2620" stroke-width="6" stroke-linecap="round"/>
 <path d="M10 178 Q70 164 130 174 Q190 184 230 170 L230 192 L10 192 Z" fill="#ffffff" ${N} stroke="#2b2620"/>
 `;
 
 // PKL Szczyrk: the modern gondola line up to Skrzyczne
 const gondola = `
-<line x1="10" y1="46" x2="230" y2="78" ${P} stroke="#3f3a33"/>
-<path d="M64 54 L64 160 M46 56 L82 58 M52 160 L76 160" ${P} stroke="#55504a"/>
-<path d="M158 68 L158 168 M142 70 L174 72 M148 168 L168 168" ${P} stroke="#55504a"/>
-<line x1="106" y1="60" x2="106" y2="74" ${P} stroke="#3f3a33"/>
-<rect x="92" y="74" width="30" height="26" rx="5" fill="#2f6fb8" ${S}/>
-<rect x="98" y="80" width="18" height="10" fill="#bfe0f2" ${S}/>
-<line x1="196" y1="73" x2="196" y2="87" ${P} stroke="#3f3a33"/>
-<rect x="182" y="87" width="30" height="26" rx="5" fill="#d93a2b" ${S}/>
-<rect x="188" y="93" width="18" height="10" fill="#bfe0f2" ${S}/>
+<line x1="8" y1="48" x2="232" y2="76" ${P} stroke="#3f3a33"/>
+<path d="M56 56 L56 164 M38 60 L74 62 M44 164 L68 164" ${P} stroke="#55504a"/>
+<line x1="120" y1="60" x2="120" y2="78" ${P} stroke="#3f3a33"/>
+<rect x="98" y="78" width="46" height="42" rx="8" fill="#2f6fb8" ${S}/>
+<rect x="106" y="86" width="30" height="14" fill="#bfe0f2" ${S}/>
+<line x1="192" y1="70" x2="192" y2="84" ${P} stroke="#3f3a33"/>
+<rect x="176" y="84" width="34" height="30" rx="6" fill="#d93a2b" ${S}/>
+<rect x="182" y="90" width="22" height="10" fill="#bfe0f2" ${S}/>
 <path d="M8 176 Q70 150 140 166 Q195 178 232 158 L232 192 L8 192 Z" fill="#ffffff" ${N} stroke="#2b2620"/>
 `;
 
@@ -118,8 +126,8 @@ interface CardDef {
 const CARDS: CardDef[] = [
   { id: 'ratusz', svg: ratusz, lat: 49.8218, lon: 19.0506, widthKm: 2.4 },
   { id: 'zamek', svg: zamek, lat: 49.817, lon: 19.0415, widthKm: 2.6 },
-  { id: 'szyndzielnia', svg: cableCar, lat: 49.7667, lon: 19.009, widthKm: 3.4 },
-  { id: 'szczyrk', svg: chairlift, lat: 49.702, lon: 19.042, widthKm: 3.2 },
+  { id: 'szyndzielnia', svg: schronisko, lat: 49.7667, lon: 19.009, widthKm: 3.4 },
+  { id: 'szczyrk', svg: skier, lat: 49.702, lon: 19.042, widthKm: 3.2 },
   { id: 'skrzyczne', svg: gondola, lat: 49.6854, lon: 19.0308, widthKm: 3.2 },
   { id: 'omega', svg: omega, lat: 49.7217, lon: 19.2019, widthKm: 2.6, onWater: true },
 ];

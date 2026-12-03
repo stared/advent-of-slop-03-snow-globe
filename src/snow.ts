@@ -5,7 +5,10 @@ import * as THREE from 'three';
 
 const COUNT = 20000;
 const SPHERE_R = 14.4; // keep flakes inside the glass
-const GRAVITY = 2.2;
+// net weight of a flake in water (gravity minus buoyancy); with the coupling
+// below it gives a slow terminal sink speed, like real snow-globe flakes
+const GRAVITY = 1.5;
+const COUPLING = 4.0; // how tightly a flake follows the water around it
 
 function softFlakeTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -64,82 +67,87 @@ export class Snow {
     );
   }
 
-  /** A shake: lift a share of the resting flakes into a swirl. */
+  /** A shake sets the water in motion; the flow then carries the flakes. */
   shake(strength: number): void {
-    this.energy = Math.min(2, this.energy + strength);
-    for (let i = 0; i < COUNT; i++) {
-      if (this.settled[i] === 0) continue;
-      if (Math.random() > strength) continue;
-      this.settled[i] = 0;
-      const ix = i * 3;
-      const a = Math.random() * Math.PI * 2;
-      // a gentle launch: the sustained swirl below carries them up, rather
-      // than a jumpy rocket burst
-      this.vel[ix] = Math.cos(a) * (1.2 + Math.random() * 2.0);
-      this.vel[ix + 1] = 2.5 + Math.random() * 3.0;
-      this.vel[ix + 2] = Math.sin(a) * (1.2 + Math.random() * 2.0);
-    }
+    this.energy = Math.min(2.2, this.energy + strength);
   }
 
-  /** A fast spin or drag: stir flakes near the walls. */
+  /** A fast spin or drag: same, a milder current. */
   stir(strength: number): void {
-    this.energy = Math.min(1.6, this.energy + strength * 0.5);
-    for (let i = 0; i < COUNT; i++) {
-      if (this.settled[i] === 0 || Math.random() > strength) continue;
-      this.settled[i] = 0;
-      const ix = i * 3;
-      const x = this.pos[ix] ?? 0;
-      const z = this.pos[ix + 2] ?? 0;
-      // tangential kick, in the direction of the spin
-      const r = Math.hypot(x, z) || 1;
-      this.vel[ix] = (-z / r) * 2.2 * strength;
-      this.vel[ix + 1] = 0.8 + Math.random() * 1.8;
-      this.vel[ix + 2] = (x / r) * 2.2 * strength;
-    }
+    this.energy = Math.min(1.8, this.energy + strength * 0.6);
+  }
+
+  /** The water current at a point, scaled by how much energy the shake left. */
+  private flow(x: number, y: number, z: number, t: number, e: number, p: number): [number, number, number] {
+    const r = Math.hypot(x, z) || 1e-4;
+    // big circulation rolls: after a shake the water keeps turning around
+    // slowly changing horizontal axes, carrying flakes in loops that fill
+    // the whole globe — up on one side, over the top, down the other.
+    // Two rolls on different axes overlap so paths cross everywhere
+    const wx = e * (0.45 * Math.sin(t * 0.6 + 1.3) + 0.35 * Math.cos(t * 0.83));
+    const wz = e * (0.4 * Math.cos(t * 0.47) + 0.4 * Math.sin(t * 0.71 + 2));
+    let ux = -wz * y;
+    let uy = wz * x - wx * z;
+    let uz = wx * y;
+    // a vortex around the vertical axis, stronger near the glass
+    const swirl = 1.2 * (r / 14) * e;
+    ux += swirl * (-z / r);
+    uz += swirl * (x / r);
+    // sloshing and finer eddies breaking the rolls up into a diffuse cloud;
+    // the per-flake phase keeps neighbouring flakes from tracing the same path
+    ux += e * (1.0 * Math.sin(t * 2.9 + y * 0.3) + 1.5 * Math.sin(t * 7.1 + p * 7 + y * 1.2));
+    uz += e * (0.9 * Math.cos(t * 2.5 + y * 0.35) + 1.5 * Math.cos(t * 6.3 + p * 5 + x * 1.2));
+    uy += e * (0.7 * Math.sin(t * 3.3 + x * 0.3) + 1.3 * Math.sin(t * 8.2 + p * 3 + z * 1.2));
+    return [ux, uy, uz];
   }
 
   update(dt: number, t: number): void {
-    this.energy = Math.max(0, this.energy - dt * 0.22);
-    const swirl = this.energy;
+    this.energy = Math.max(0, this.energy - dt * 0.25);
+    const e = this.energy;
+    // how much of the current a flake takes up in one step
+    const k = 1 - Math.exp(-COUPLING * dt);
     for (let i = 0; i < COUNT; i++) {
       const ix = i * 3;
       const x0 = this.pos[ix] ?? 0;
       const y0 = this.pos[ix + 1] ?? 0;
       const z0 = this.pos[ix + 2] ?? 0;
       const ground = this.floorAt(x0, z0);
+      const p = this.phase[i] ?? 0;
 
       if (this.settled[i] === 1) {
-        // resting on the terrain; a strong-enough swirl can pick it back up
-        if (swirl > 0.15 && Math.random() < swirl * dt * 4) {
-          this.settled[i] = 0;
-          const a = Math.random() * Math.PI * 2;
-          this.vel[ix] = Math.cos(a) * swirl;
-          this.vel[ix + 1] = 1.0 + Math.random() * 2.2 * swirl;
-          this.vel[ix + 2] = Math.sin(a) * swirl;
+        // resting on the terrain; the current right here has to be strong
+        // enough to pick it back up, like real sediment
+        if (e > 0.1) {
+          const [fx, , fz] = this.flow(x0, y0, z0, t, e, p);
+          if (Math.hypot(fx, fz) > 0.5 + (p % 1) * 0.5) {
+            this.settled[i] = 0;
+            const [ux, uy, uz] = this.flow(x0, y0, z0, t, e, p);
+            // join the current with a little scatter, so picked-up flakes
+            // do not all enter the flow on the exact same path
+            this.vel[ix] = ux + (Math.random() - 0.5) * 1.2;
+            this.vel[ix + 1] = uy + (Math.random() - 0.5) * 1.2;
+            this.vel[ix + 2] = uz + (Math.random() - 0.5) * 1.2;
+          } else {
+            this.pos[ix + 1] = ground + 0.05;
+            continue;
+          }
         } else {
           this.pos[ix + 1] = ground + 0.05;
           continue;
         }
       }
 
-      const p = this.phase[i] ?? 0;
       let vx = this.vel[ix] ?? 0;
       let vy = this.vel[ix + 1] ?? 0;
       let vz = this.vel[ix + 2] ?? 0;
 
+      // the flake is dragged toward the water's current, then slips through
+      // it under its own (buoyancy-reduced) weight
+      const [ux, uy, uz] = this.flow(x0, y0, z0, t, e, p);
+      vx += (ux - vx) * k;
+      vy += (uy - vy) * k;
+      vz += (uz - vz) * k;
       vy -= GRAVITY * dt;
-      // while the shake energy lasts, the swirling water lifts flakes: above
-      // ~0.65 energy the lift beats gravity, so they fill the whole globe
-      vy += swirl * 3.4 * dt;
-      // light drag, so flakes drift rather than rocket
-      const drag = Math.max(0, 1 - 0.5 * dt);
-      vx *= drag;
-      vy *= drag;
-      vz *= drag;
-      // turbulent drift while energy lasts
-      vx += Math.sin(t * 1.3 + p) * 1.4 * swirl * dt;
-      vy += Math.cos(t * 1.1 + p * 2) * 1.0 * swirl * dt;
-      vz += Math.cos(t * 0.9 + p) * 1.4 * swirl * dt;
 
       let x = x0 + vx * dt;
       let y = y0 + vy * dt;
