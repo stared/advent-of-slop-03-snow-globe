@@ -160,10 +160,9 @@ const CARDS: CardDef[] = [
   // the Soła leaves the lake flowing north, so the wall runs east-west:
   // perpendicular to the water it holds back, not along the valley
   { id: 'zapora', svg: dam, lat: 49.7505, lon: 19.2135, widthKm: 2.2, heading: Math.PI },
-  // flags naming the peaks and the lake, with their heights
+  // flags naming the peaks, with their heights; only mountains get one
   { id: 'flag-szyndzielnia', flag: { name: 'Szyndzielnia', height: '1026 m' }, lat: 49.769, lon: 18.982, widthKm: 2.6 },
   { id: 'flag-skrzyczne', flag: { name: 'Skrzyczne', height: '1257 m' }, lat: 49.6679, lon: 19.0169, widthKm: 2.6 },
-  { id: 'flag-jezioro', flag: { name: 'Jezioro Żywieckie', height: '337 m' }, lat: 49.706, lon: 19.195, widthKm: 3.0, onWater: true },
 ];
 
 // face a card along the line between two points, its left end at the second
@@ -235,20 +234,20 @@ function flagTexture(name: string, height: string, flip = false): THREE.CanvasTe
   };
   ctx.textBaseline = 'middle';
   const gap = 18;
-  const MARGIN = 34;
-  let fs = 58;
+  const MARGIN = 28;
+  let fs = 68;
   const fits = (): boolean => {
     ctx.font = `700 ${fs}px system-ui, sans-serif`;
     const wName = ctx.measureText(name).width;
-    ctx.font = `600 ${Math.round(fs * 0.72)}px system-ui, sans-serif`;
+    ctx.font = `600 ${Math.round(fs * 0.66)}px system-ui, sans-serif`;
     const wHeight = ctx.measureText(height).width;
     const total = wName + gap + wHeight;
     // the tightest point is where the writing comes closest to the tip
     const tightEnd = flip ? 560 - MARGIN - total : MARGIN + total;
-    return total < 560 - 2 * MARGIN && halfHeightAt(tightEnd) >= fs * 0.4;
+    return total < 560 - 2 * MARGIN && halfHeightAt(tightEnd) >= fs * 0.37;
   };
   while (fs > 18 && !fits()) fs -= 2;
-  const small = Math.round(fs * 0.72);
+  const small = Math.round(fs * 0.66);
   ctx.font = `700 ${fs}px system-ui, sans-serif`;
   const wName = ctx.measureText(name).width;
   if (flip) {
