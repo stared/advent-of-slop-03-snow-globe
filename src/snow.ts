@@ -3,9 +3,9 @@ import * as THREE from 'three';
 // Snow that lives inside the globe: flakes rest on the terrain and only lift
 // off when the globe is shaken or spun. They never fall from an empty sky.
 
-const COUNT = 1400;
+const COUNT = 2400;
 const SPHERE_R = 14.4; // keep flakes inside the glass
-const GRAVITY = 3.2;
+const GRAVITY = 2.2;
 
 function softFlakeTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -73,9 +73,9 @@ export class Snow {
       this.settled[i] = 0;
       const ix = i * 3;
       const a = Math.random() * Math.PI * 2;
-      this.vel[ix] = Math.cos(a) * (1.5 + Math.random() * 3.0);
-      this.vel[ix + 1] = 2.5 + Math.random() * 4.0;
-      this.vel[ix + 2] = Math.sin(a) * (1.5 + Math.random() * 3.0);
+      this.vel[ix] = Math.cos(a) * (2.0 + Math.random() * 3.0);
+      this.vel[ix + 1] = 10 + Math.random() * 6;
+      this.vel[ix + 2] = Math.sin(a) * (2.0 + Math.random() * 3.0);
     }
   }
 
@@ -126,8 +126,8 @@ export class Snow {
       let vz = this.vel[ix + 2] ?? 0;
 
       vy -= GRAVITY * dt;
-      // drag, so flakes drift rather than rocket
-      const drag = Math.max(0, 1 - 1.6 * dt);
+      // light drag, so flakes can reach the top of the globe on a good shake
+      const drag = Math.max(0, 1 - 0.5 * dt);
       vx *= drag;
       vy *= drag;
       vz *= drag;

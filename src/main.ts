@@ -91,7 +91,6 @@ function resize(): void {
 window.addEventListener('resize', resize);
 resize();
 
-const camLocal = new THREE.Vector3();
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -99,13 +98,6 @@ renderer.setAnimationLoop(() => {
   shakeEnergy = Math.max(0, shakeEnergy - dt * 0.35);
   globe.rotation.x = pitch + Math.sin(t * 0.5) * 0.03 * shakeEnergy;
   globe.rotation.z = Math.cos(t * 0.42) * 0.025 * shakeEnergy;
-
-  // the cutout boards always face the viewer
-  for (const card of cards.billboards) {
-    camLocal.copy(camera.position);
-    card.parent?.worldToLocal(camLocal);
-    card.rotation.y = Math.atan2(camLocal.x - card.position.x, camLocal.z - card.position.z);
-  }
 
   snow.update(dt, t);
   renderer.render(scene, camera);

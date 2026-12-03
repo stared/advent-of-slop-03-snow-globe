@@ -89,16 +89,15 @@ export function buildGlobeShell(): THREE.Group {
   );
   group.add(glass);
 
-  // a short turned-wood cup: its wall stays outside the earth column at every
-  // height, so the sliced-earth skirt never pokes through the wood
+  // a short turned-wood cup: its wall stays outside the earth column (r 14.1)
+  // at every height, so the sliced-earth skirt never pokes through the wood
   const profile = [
     new THREE.Vector2(0.0, -14.9),
-    new THREE.Vector2(11.0, -14.9),
-    new THREE.Vector2(12.5, -14.5),
-    new THREE.Vector2(13.6, -13.8),
-    new THREE.Vector2(14.25, -12.5),
-    new THREE.Vector2(14.4, -8.0),
-    new THREE.Vector2(14.45, -5.8),
+    new THREE.Vector2(12.5, -14.9),
+    new THREE.Vector2(13.8, -14.6),
+    new THREE.Vector2(14.2, -14.0),
+    new THREE.Vector2(14.35, -12.0),
+    new THREE.Vector2(14.45, -8.0),
     new THREE.Vector2(14.5, -5.0), // hugging the glass from the outside
     new THREE.Vector2(14.0, -4.9), // top rim, just above the map disc's rim
   ];
@@ -112,7 +111,7 @@ export function buildGlobeShell(): THREE.Group {
     new THREE.PlaneGeometry(8.4, 2.1),
     new THREE.MeshBasicMaterial({ map: plateTexture(), transparent: true }),
   );
-  plate.position.set(0, -9.6, 14.55);
+  plate.position.set(0, -9.6, 14.62);
   group.add(plate);
 
   return group;

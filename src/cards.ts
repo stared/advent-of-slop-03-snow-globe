@@ -95,6 +95,7 @@ const gondola = `
 `;
 
 const omega = `
+<g transform="translate(0,26)">
 <path d="M28 148 Q120 172 212 148 L196 132 L44 132 Z" fill="#f5efdd" ${S}/>
 <path d="M36 140 Q120 160 204 140" ${P} stroke="#c2452f"/>
 <line x1="120" y1="132" x2="120" y2="26" ${P} stroke="#2b2620"/>
@@ -102,6 +103,7 @@ const omega = `
 <path d="M126 104 L182 126 L126 126 Z" fill="#c2452f" stroke="none"/>
 <path d="M114 38 L114 124 L62 124 Z" fill="#e8e6da" ${S}/>
 <path d="M20 168 Q60 178 100 172 M130 174 Q170 180 214 170" ${P} stroke="#3d7fb8"/>
+</g>
 `;
 
 interface CardDef {
@@ -142,13 +144,10 @@ async function cardTexture(svg: string): Promise<THREE.CanvasTexture> {
 
 export interface CardScene {
   group: THREE.Group;
-  /** the standing boards, turned to face the camera each frame */
-  billboards: THREE.Group[];
 }
 
 export async function buildCards(heightmap: Heightmap): Promise<CardScene> {
   const group = new THREE.Group();
-  const billboards: THREE.Group[] = [];
   for (const def of CARDS) {
     const texture = await cardTexture(def.svg);
     const material = new THREE.MeshLambertMaterial({
@@ -176,8 +175,10 @@ export async function buildCards(heightmap: Heightmap): Promise<CardScene> {
     plane.position.y = h / 2;
     card.add(plane);
     card.position.set(x, baseY, z);
+    // fixed to the map, like a real diorama cutout: it faces away from the
+    // map centre and turns with the globe, never chasing the camera
+    card.rotation.y = Math.atan2(x, z);
     group.add(card);
-    billboards.push(card);
 
     const shadow = new THREE.Mesh(
       new THREE.CircleGeometry(w * 0.3, 24),
@@ -187,5 +188,5 @@ export async function buildCards(heightmap: Heightmap): Promise<CardScene> {
     shadow.position.set(x, baseY + 0.04, z);
     group.add(shadow);
   }
-  return { group, billboards };
+  return { group };
 }
