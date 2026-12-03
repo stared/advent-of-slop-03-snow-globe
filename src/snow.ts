@@ -6,8 +6,8 @@ import * as THREE from 'three';
 const COUNT = 20000;
 const SPHERE_R = 14.4; // keep flakes inside the glass
 // net weight of a flake in water (gravity minus buoyancy); with the coupling
-// below a free flake sinks at about 1.4 units/s — a clearly visible fall
-const GRAVITY = 5.5;
+// below a free flake sinks at about 2 units/s — a clearly visible fall
+const GRAVITY = 6.5;
 const COUPLING = 4.0; // how tightly a flake follows the water around it
 // random walk added to every flake's velocity each frame; real snow in water
 // never traces a clean, followable line
@@ -32,6 +32,7 @@ export class Snow {
   readonly points: THREE.Points;
   private readonly pos: Float32Array;
   private readonly vel: Float32Array;
+  private readonly size: Float32Array;
   private readonly phase: Float32Array;
   private readonly dphase: Float32Array;
   private readonly weight: Float32Array;
@@ -44,6 +45,7 @@ export class Snow {
     this.floorAt = floorAt;
     this.pos = new Float32Array(COUNT * 3);
     this.vel = new Float32Array(COUNT * 3);
+    this.size = new Float32Array(COUNT);
     this.phase = new Float32Array(COUNT);
     this.dphase = new Float32Array(COUNT);
     this.weight = new Float32Array(COUNT);
@@ -64,22 +66,38 @@ export class Snow {
       this.dphase[i] = (Math.random() - 0.5) * 2.2;
       this.weight[i] = 0.5 + Math.random() * 1.4;
       this.cpl[i] = 0.65 + Math.random() * 0.9;
+      // flakes come in different sizes too — uniform dots make the streams
+      // easy for the eye to pick apart
+      this.size[i] = 0.22 + Math.random() * Math.random() * 0.5;
       this.settled[i] = 1;
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(this.size, 1));
     this.points = new THREE.Points(
       geo,
-      new THREE.PointsMaterial({
-        map: softFlakeTexture(),
-        color: 0xffffff,
-        size: 0.45,
+      new THREE.ShaderMaterial({
+        uniforms: { map: { value: softFlakeTexture() } },
         transparent: true,
-        opacity: 1,
         depthWrite: false,
-        sizeAttenuation: true,
+        vertexShader: /* glsl */ `
+          attribute float aSize;
+          void main() {
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            gl_PointSize = aSize * (520.0 / -mv.z);
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform sampler2D map;
+          void main() {
+            vec4 c = texture2D(map, gl_PointCoord);
+            gl_FragColor = vec4(1.0, 1.0, 1.0, c.a);
+          }
+        `,
       }),
     );
+    this.points.frustumCulled = false;
   }
 
   /** A shake sets the water in motion; the flow then carries the flakes. */
